@@ -1,4 +1,4 @@
-import { degreesToRadians, radiansToDegrees } from "@azohra/meteo.core";
+import { degreesToRadians } from "@azohra/meteo.core";
 import {
   buildAirspace3dPrisms,
   buildClassBCeilingSheet,
@@ -27,7 +27,6 @@ import {
   haversineDistanceKm,
   hexToRgb,
   metersPerDegreeLongitude,
-  shortestArcDelta,
   shortPilotName,
   windBy,
   type CohesionRules,
@@ -46,7 +45,7 @@ import {
   type TrackColorMode,
   type XcRouteOverlay,
 } from "@azohra/xc.core";
-import type { Layer, MapView } from "@deck.gl/core";
+import type { Layer, MapView, PickingInfo } from "@deck.gl/core";
 import type { MapLibreOverlayProps } from "@deck.gl/maplibre";
 import type { DataFilterExtensionProps, PathStyleExtensionProps } from "@deck.gl/extensions";
 import type { LineLayerProps, PathLayerProps, SolidPolygonLayerProps } from "@deck.gl/layers";
@@ -64,6 +63,7 @@ import {
   suspensionLines,
   type GliderMesh,
   type SuspensionLine,
+  type SuspensionLineRow,
 } from "./glider-mesh.js";
 
 export type { CameraViewConstructor, CameraViewOptions } from "./camera-view.js";
@@ -209,11 +209,7 @@ const PILOT_VIEW_LINE_GAP_MS = 20_000;
 const SHADOW_MIN_SUN_DEG = 4;
 // MapLibre's own field of view, which every camera but the pilot's keeps.
 const MAP_VERTICAL_FOV_DEG = 36.87;
-const AIRSPACE_EDGE_ALPHA = 105;
 const AIRSPACE_HIGHLIGHT: [number, number, number, number] = [255, 255, 255, 65];
-const AIRSPACE_CORNER_DEG = 20;
-const AIRSPACE_CURVE_STEP_DEG = 25;
-const AIRSPACE_MAX_EDGES_PER_PRISM = 48;
 
 const TELEMETRY_CHARACTER_SET = [
   ...Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index)),
@@ -313,20 +309,59 @@ function placeOn(pose: ScaledPose) {
   };
 }
 
-function gliderLineData(positions: ScaledPose[]): LineDatum[] {
+type LineStyle = { color: [number, number, number, number]; width: number };
+
+type LinePalette = {
+  main: Record<SuspensionLineRow, LineStyle>;
+  mid: LineStyle;
+  gallery: LineStyle;
+};
+
+// Sheathed mains wear their riser's colour; the bare lines above them thin out
+// towards the wing, as on a real cascade.
+const DARK_SHEATH: LineStyle = { color: [36, 40, 48, 190], width: 1.25 };
+const OUTSIDE_LINES: LinePalette = {
+  main: {
+    a: { color: [178, 58, 52, 195], width: 1.3 },
+    b: DARK_SHEATH,
+    c: DARK_SHEATH,
+    stabilo: { color: [206, 124, 44, 160], width: 1 },
+    brake: { color: [222, 172, 36, 200], width: 1.25 },
+  },
+  mid: { color: [56, 62, 72, 160], width: 1 },
+  gallery: { color: [176, 184, 196, 90], width: 0.75 },
+};
+const COCKPIT_SHEATH: LineStyle = { color: [48, 56, 68, 215], width: 1.3 };
+const COCKPIT_LINES: LinePalette = {
+  main: {
+    a: { color: [215, 72, 62, 205], width: 1.4 },
+    b: COCKPIT_SHEATH,
+    c: COCKPIT_SHEATH,
+    stabilo: { color: [240, 146, 52, 190], width: 1.1 },
+    brake: { color: [234, 179, 8, 220], width: 1.35 },
+  },
+  mid: { color: [178, 188, 202, 150], width: 0.95 },
+  gallery: { color: [215, 224, 235, 112], width: 0.75 },
+};
+
+const lineStyle = (palette: LinePalette, { row, stage }: SuspensionLine): LineStyle =>
+  stage === "main" ? palette.main[row] : palette[stage];
+
+function gliderLineData(positions: ScaledPose[]): (LineDatum & LineStyle)[] {
   const { lines } = gliderGeometry();
   return positions.flatMap((pose) => {
     const place = placeOn(pose);
-    return lines.map(({ from, to }) => ({ source: place(from), target: place(to) }));
+    return lines.map((line) => ({
+      source: place(line.from),
+      target: place(line.to),
+      ...lineStyle(OUTSIDE_LINES, line),
+    }));
   });
 }
 
-type ScreenLine = {
+type CockpitLine = LineStyle & {
   path: [[number, number, number], [number, number, number]];
-  color: [number, number, number, number];
 };
-
-type CockpitLine = ScreenLine & { width: number };
 
 /**
  * PathLayer props for a line of constant width on screen at any distance.
@@ -347,20 +382,13 @@ function screenLine(verticalFovDeg = MAP_VERTICAL_FOV_DEG) {
   };
 }
 
-function cockpitLineStyle({ row, stage }: SuspensionLine): Pick<CockpitLine, "color" | "width"> {
-  if (stage === "gallery") return { color: [215, 224, 235, 135], width: 1 };
-  if (row === "a") return { color: [215, 72, 62, 200], width: 1.4 };
-  if (row === "brake") return { color: [234, 179, 8, 220], width: 1.4 };
-  return { color: [48, 56, 68, 215], width: 1.4 };
-}
-
 function cockpitLineData(positions: ScaledPose[]): CockpitLine[] {
   const { lines } = gliderGeometry();
   return positions.flatMap((pose) => {
     const place = placeOn(pose);
     return lines.map((line) => ({
       path: [place(line.from), place(line.to)],
-      ...cockpitLineStyle(line),
+      ...lineStyle(COCKPIT_LINES, line),
     }));
   });
 }
@@ -1294,51 +1322,24 @@ export function buildThermalLayers({
   return { layers, beacons };
 }
 
-/** Ribs up a prism's walls: one at every corner, and one for each stretch of
- *  curve that has turned as far, so an arc keeps an even dozen or so. */
-function verticalEdges(prism: AirspacePrism): ScreenLine[] {
-  const { bottomRing, topRing } = prism;
-  const [first] = bottomRing;
-  const last = bottomRing.at(-1);
-  if (!first || !last) return [];
-  const count =
-    first[0] === last[0] && first[1] === last[1] ? bottomRing.length - 1 : bottomRing.length;
-  if (count < 3) return [];
+export const AIRSPACE_PRISMS_LAYER_ID = "flight-airspace-prisms";
+export const AIRSPACE_PARKS_LAYER_ID = "flight-airspace-parks-fill";
+/** For `overlay.pickMultipleObjects`, which finds every volume stacked under a
+ *  point. Each picked `object` is an `AirspacePrism`. */
+export const AIRSPACE_PICKABLE_LAYER_IDS = [AIRSPACE_PRISMS_LAYER_ID, AIRSPACE_PARKS_LAYER_ID];
 
-  const eastScale = Math.cos(degreesToRadians(first[1]));
-  const ahead = Array.from({ length: count }, (_, index) => {
-    const [lng, lat] = bottomRing[index];
-    const next = bottomRing[(index + 1) % count];
-    const east = (next[0] - lng) * eastScale;
-    const north = next[1] - lat;
-    return { bearing: radiansToDegrees(Math.atan2(east, north)), length: Math.hypot(east, north) };
-  });
-  // A coastline or river border turns sharply at every vertex; spacing the ribs
-  // keeps such a wall from filling in.
-  const minSpacing =
-    ahead.reduce((sum, { length }) => sum + length, 0) / AIRSPACE_MAX_EDGES_PER_PRISM;
-  const color: [number, number, number, number] = [
-    prism.lineColor[0],
-    prism.lineColor[1],
-    prism.lineColor[2],
-    AIRSPACE_EDGE_ALPHA,
-  ];
-  const edges: ScreenLine[] = [];
-  let turned = 0;
-  let travelled = Infinity;
-  for (let index = 0; index < count; index += 1) {
-    const before = ahead[(index + count - 1) % count];
-    const turn = shortestArcDelta(before.bearing, ahead[index].bearing);
-    turned += turn;
-    const isCorner = Math.abs(turn) >= AIRSPACE_CORNER_DEG;
-    if ((isCorner || Math.abs(turned) >= AIRSPACE_CURVE_STEP_DEG) && travelled >= minSpacing) {
-      edges.push({ path: [bottomRing[index], topRing[index]], color });
-      turned = 0;
-      travelled = 0;
-    }
-    travelled += ahead[index].length;
-  }
-  return edges;
+function airspaceInfo(prism: AirspacePrism): AirspaceHoverInfo {
+  return {
+    id: prism.zoneId,
+    name: prism.name,
+    zoneClass: prism.zoneClass,
+    category: prism.category,
+    band: prism.band,
+    floorM: prism.floorM,
+    ceilingM: prism.ceilingM,
+    weekdayOnly: prism.weekdayOnly,
+    transponderRequired: prism.transponderRequired,
+  };
 }
 
 /** 3D extruded airspace volumes & optional 12,500 ft Class B ceiling sheet built from @azohra/xc.airspace prisms. */
@@ -1352,6 +1353,7 @@ export function buildAirspaceLayers({
   includeNationalParks = true,
   maxCeilingCapM,
   maxFloorM,
+  onClickAirspace,
   onHoverAirspace,
   prisms: prebuiltPrisms,
   relief = 1,
@@ -1366,6 +1368,8 @@ export function buildAirspaceLayers({
   includeNationalParks?: boolean;
   maxCeilingCapM?: number;
   maxFloorM?: number;
+  /** `lngLat` is the clicked point on the map plane, not on the volume's wall. */
+  onClickAirspace?: (info: AirspaceHoverInfo & { lngLat: [number, number] }) => void;
   onHoverAirspace?: (info: AirspaceHoverInfo | null) => void;
   prisms?: AirspacePrism[];
   relief?: 1 | 1.5;
@@ -1394,37 +1398,29 @@ export function buildAirspaceLayers({
   const parkPrisms = prisms.filter((p) => p.category === "national_park");
 
   const handleHover = onHoverAirspace
-    ? (info: { object?: unknown }) => {
-        const prism = info.object as AirspacePrism | undefined;
-        onHoverAirspace(
-          prism
-            ? {
-                name: prism.name,
-                zoneClass: prism.zoneClass,
-                category: prism.category,
-                band: prism.band,
-                floorM: prism.floorM,
-                ceilingM: prism.ceilingM,
-                weekdayOnly: prism.weekdayOnly,
-                transponderRequired: prism.transponderRequired,
-              }
-            : null,
-        );
+    ? (info: PickingInfo<AirspacePrism>) =>
+        onHoverAirspace(info.object ? airspaceInfo(info.object) : null)
+    : undefined;
+  const handleClick = onClickAirspace
+    ? ({ coordinate, object }: PickingInfo<AirspacePrism>) => {
+        if (!object || !coordinate) return;
+        onClickAirspace({ ...airspaceInfo(object), lngLat: [coordinate[0], coordinate[1]] });
       }
     : undefined;
 
   // Picking is what lights up the hovered volume, with or without a listener.
-  const hover = {
+  const picking = {
     autoHighlight: true,
     highlightColor: AIRSPACE_HIGHLIGHT,
     pickable: true,
+    onClick: handleClick,
     onHover: handleHover,
   };
 
   if (volumePrisms.length > 0) {
     layers.push(
       new PolygonLayer<AirspacePrism>({
-        id: "flight-airspace-prisms",
+        id: AIRSPACE_PRISMS_LAYER_ID,
         data: volumePrisms,
         extruded: true,
         filled: true,
@@ -1434,14 +1430,14 @@ export function buildAirspaceLayers({
         getElevation: (item) => item.heightM,
         getFillColor: (item) => item.fillColor,
         parameters: { cullMode: "none", depthWriteEnabled: false },
-        ...hover,
+        ...picking,
       }),
       new PathLayer<AirspacePrism>({
         id: "flight-airspace-top-lines",
         data: volumePrisms,
         getPath: (item) => item.topRing,
         getColor: (item) => item.lineColor,
-        getWidth: 1.8,
+        getWidth: 1.5,
         ...outline,
       }),
       new PathLayer<AirspacePrism>({
@@ -1452,21 +1448,13 @@ export function buildAirspaceLayers({
         getWidth: 1.1,
         ...outline,
       }),
-      new PathLayer<ScreenLine>({
-        id: "flight-airspace-vertical-edges",
-        data: volumePrisms.flatMap(verticalEdges),
-        getColor: (edge) => edge.color,
-        getPath: (edge) => edge.path,
-        getWidth: 1.1,
-        ...outline,
-      }),
     );
   }
 
   if (parkPrisms.length > 0) {
     layers.push(
       new PolygonLayer<AirspacePrism>({
-        id: "flight-airspace-parks-fill",
+        id: AIRSPACE_PARKS_LAYER_ID,
         data: parkPrisms,
         extruded: true,
         filled: true,
@@ -1475,7 +1463,7 @@ export function buildAirspaceLayers({
         getElevation: (item) => item.heightM,
         getFillColor: (item) => item.fillColor,
         parameters: { cullMode: "none", depthWriteEnabled: false },
-        ...hover,
+        ...picking,
       }),
       new PathLayer<AirspacePrism>({
         id: "flight-airspace-parks-border",
@@ -2641,14 +2629,14 @@ export function buildReplayLayers({
     gliderMesh("flight-gliders-cockpit", livePositions, geometry.cockpitPod),
     gliderMesh("flight-gliders-pilot", outside, geometry.pilotBody),
     // Translucent lines blend with the wing behind them, so they draw after it.
-    new LineLayer<LineDatum>({
+    new LineLayer<LineDatum & LineStyle>({
       id: "flight-gliders-lines",
       data: gliderLineData(outside.filter((pose) => pose.enlargement <= LINES_MAX_ENLARGEMENT)),
       antialiasing: true,
-      getColor: [36, 40, 48, 170],
+      getColor: (line) => line.color,
       getSourcePosition: (line) => line.source,
       getTargetPosition: (line) => line.target,
-      getWidth: 1.25,
+      getWidth: (line) => line.width,
       parameters: { depthWriteEnabled: false },
       widthUnits: "pixels",
     }),

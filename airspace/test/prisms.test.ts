@@ -186,6 +186,26 @@ describe("3D airspace normalization, filtering, and prism geometry", () => {
     for (const [from, to] of sheet.lattice) expect([from[2], to[2]]).toEqual([3810, 3810]);
   });
 
+  it("keeps the zone's own id on every part of a multi-polygon", () => {
+    const parts = (id: string | number) =>
+      buildAirspace3dPrisms({
+        features: [
+          {
+            properties: { id, name: "CYA", category: "cya_hazard", floorM: 0, ceilingM: 1000 },
+            geometry: {
+              type: "MultiPolygon",
+              coordinates: [square(-106, 50, -105, 51), square(-104, 50, -103, 51)],
+            },
+          },
+        ],
+      }).map(({ id: partId, zoneId }) => [zoneId, partId]);
+    expect(parts("cya-7")).toEqual([
+      ["cya-7", "cya-7-0"],
+      ["cya-7", "cya-7-1"],
+    ]);
+    expect(parts(42)[1]).toEqual(["42", "42-1"]);
+  });
+
   it("distinguishes non-transponder Class E from transponder-mandatory Class E", () => {
     const prisms = buildAirspace3dPrisms(
       {

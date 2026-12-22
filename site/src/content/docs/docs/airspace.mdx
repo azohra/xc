@@ -75,7 +75,9 @@ Outside Canada, pass `stayInCanada: false` and your regional
 `buildAirspace3dPrisms` converts normalized airspace polygons into extruded 3D
 prism data with floor and ceiling bands, top and bottom outlines, and category
 colours (defined in `airspace/src/prisms.ts`) ready for `@azohra/xc.replay` or
-another WebGL renderer. `buildClassBCeilingSheet` builds a reference sheet at
+another WebGL renderer. Each prism has its own `id` and the `zoneId` of the
+feature it came from, so the parts of a multi-polygon share one `zoneId`.
+`buildClassBCeilingSheet` builds a reference sheet at
 the Canadian 12,500 ft (3,810 m) MSL Class B ceiling across `[west, south,
 east, north]` bounds, with an outline and an interior lattice to draw as lines:
 

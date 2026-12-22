@@ -16,6 +16,9 @@ export {
 } from "./glider-mesh.js";
 
 export {
+  AIRSPACE_PARKS_LAYER_ID,
+  AIRSPACE_PICKABLE_LAYER_IDS,
+  AIRSPACE_PRISMS_LAYER_ID,
   GLIDER_MIN_PX,
   buildAirspaceLayers,
   buildGhostLayers,

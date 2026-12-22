@@ -8,11 +8,13 @@ import {
   type FlightTrackFile,
   type GhostTrackMeta,
   type Replay,
+  type ReplayCameraMode,
   type ReplaySite,
   type XcRouteOverlay,
 } from "@azohra/xc.core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  AIRSPACE_PICKABLE_LAYER_IDS,
   GLIDER_MIN_PX,
   buildAirspaceLayers,
   buildGhostLayers,
@@ -37,6 +39,7 @@ import {
   type TetherDatum,
   type ThermalBeaconDatum,
 } from "../src/deck.js";
+import { suspensionLines, type SuspensionLine } from "../src/glider-mesh.js";
 
 function makeBeacon(id: number, x: number, y: number, gainM: number): ThermalBeaconDatum {
   return {
@@ -271,64 +274,59 @@ describe("buildXcRouteLayers decluttering", () => {
   });
 });
 
-describe("airspace vertical edges", () => {
-  function edgesOf(ring: [number, number][]): number {
-    const layers = buildAirspaceLayers({
-      bounds: [-111, 50, -107, 53],
-      bundle: fakeBundle(),
-      collection: {
-        type: "FeatureCollection",
-        features: [
-          {
-            type: "Feature",
-            properties: {
-              name: "CZ",
-              zoneClass: "D",
-              category: "cyr",
-              floorM: 0,
-              ceilingM: 2000,
-              weekdayOnly: false,
-              transponderRequired: false,
-            },
-            geometry: { type: "Polygon", coordinates: [ring] },
-          },
-        ],
-      },
-    }) as unknown as FakeLayer[];
-    const edges = layers.find((layer) => layer.id === "flight-airspace-vertical-edges")!;
-    return (edges.props.data as unknown[]).length;
-  }
-  const around = (count: number, radiusAt: (index: number) => number): [number, number][] => {
-    const ring = Array.from({ length: count }, (_, index): [number, number] => {
-      const angle = (index / count) * Math.PI * 2;
-      const radius = radiusAt(index);
-      return [-109 + (Math.cos(angle) * radius) / 0.62, 51.5 + Math.sin(angle) * radius];
+describe("airspace picking", () => {
+  it("reports the clicked zone by its own id, with the point under the pointer", () => {
+    const onClickAirspace = vi.fn();
+    const onHoverAirspace = vi.fn();
+    const square = (west: number) => [
+      [
+        [west, 51],
+        [west + 0.1, 51],
+        [west + 0.1, 51.1],
+        [west, 51],
+      ],
+    ];
+    const zone = (id: string, category: string) => ({
+      type: "Feature" as const,
+      properties: { id, name: id, category, zoneClass: "D", floorM: 0, ceilingM: 2000 },
+      geometry: { type: "MultiPolygon" as const, coordinates: [square(-110), square(-109)] },
     });
-    return [...ring, ring[0]];
-  };
+    const layers = buildAirspaceLayers({
+      bundle: fakeBundle(),
+      collection: { features: [zone("cz-1", "class_d"), zone("park-1", "national_park")] },
+      onClickAirspace,
+      onHoverAirspace,
+    }) as unknown as FakeLayer[];
 
-  it("spaces a dozen or so ribs around a smooth cylinder", () => {
-    const ribs = edgesOf(around(120, () => 0.1));
-    expect(ribs).toBeGreaterThanOrEqual(12);
-    expect(ribs).toBeLessThanOrEqual(16);
-  });
-
-  it("thins the ribs of a jagged border so its walls stay clear", () => {
-    expect(edgesOf(around(600, (index) => (index % 2 ? 0.1 : 0.103)))).toBeLessThanOrEqual(48);
+    const pickable = layers.filter((layer) => layer.props.pickable);
+    expect(pickable.map((layer) => layer.id)).toEqual(AIRSPACE_PICKABLE_LAYER_IDS);
+    for (const [index, id] of ["cz-1", "park-1"].entries()) {
+      const { data, onClick, onHover } = pickable[index].props as {
+        data: unknown[];
+        onClick: (info: object) => void;
+        onHover: (info: object) => void;
+      };
+      expect(data).toHaveLength(2);
+      onClick({ object: data[1], coordinate: [-108.95, 51.05] });
+      expect(onClickAirspace).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id, lngLat: [-108.95, 51.05] }),
+      );
+      onHover({ object: data[1] });
+      expect(onHoverAirspace).toHaveBeenLastCalledWith(expect.objectContaining({ id }));
+    }
   });
 });
 
 describe("buildReplayLayers & route overlays", () => {
   const emptyReplay = { pilots: [], startMs: 0 } as unknown as Replay;
 
-  it("seats Pilot view in the cockpit: no body mesh, anti-aliased lines drawn over the wing", () => {
-    const bundle = fakeBundle();
-    const layers = buildReplayLayers({
+  function gliderLayers(cameraMode: ReplayCameraMode): FakeLayer[] {
+    return buildReplayLayers({
       analyses: new Map(),
       bearing: 0,
-      bundle,
+      bundle: fakeBundle(),
       camera: flatCamera(900, 700),
-      cameraMode: "fpv",
+      cameraMode,
       followId: "hero",
       groundZAt: () => 500,
       onFollowPilot: () => {},
@@ -365,7 +363,10 @@ describe("buildReplayLayers & route overlays", () => {
       timeMs: 1000,
       trackData: new Map(),
     }) as unknown as FakeLayer[];
+  }
 
+  it("seats Pilot view in the cockpit: no body mesh, anti-aliased lines drawn over the wing", () => {
+    const layers = gliderLayers("fpv");
     const byId = new Map(layers.map((layer) => [layer.id, layer]));
     expect(((byId.get("flight-gliders-pilot")?.props.data ?? []) as unknown[]).length).toBe(0);
     expect((byId.get("flight-gliders-cockpit")!.props.data as unknown[]).length).toBe(1);
@@ -378,6 +379,34 @@ describe("buildReplayLayers & route overlays", () => {
       order.indexOf("flight-gliders-canopy-accent"),
     );
     expect(((byId.get("flight-gliders-canopy")?.props.data ?? []) as unknown[]).length).toBe(1);
+  });
+
+  it.each([
+    ["fpv", "flight-gliders-cockpit-lines"],
+    ["chase", "flight-gliders-lines"],
+  ] as const)("thins and fades the %s suspension lines up the cascade", (mode, id) => {
+    const { data, getColor, getWidth } = gliderLayers(mode).find((layer) => layer.id === id)!
+      .props as {
+      data: object[];
+      getColor: (line: object) => number[];
+      getWidth: (line: object) => number;
+    };
+    const rig = suspensionLines();
+    expect(data).toHaveLength(rig.length);
+    const styles = (stage: SuspensionLine["stage"]) =>
+      data
+        .filter((_, index) => rig[index].stage === stage && rig[index].row !== "stabilo")
+        .map((line) => ({ alpha: getColor(line)[3], width: getWidth(line) }));
+    for (const [below, above] of [
+      ["main", "mid"],
+      ["mid", "gallery"],
+    ] as const) {
+      for (const measure of ["alpha", "width"] as const) {
+        expect(Math.min(...styles(below).map((style) => style[measure]))).toBeGreaterThan(
+          Math.max(...styles(above).map((style) => style[measure])),
+        );
+      }
+    }
   });
 
   it("assembles ghost races, airspace prisms, Class B sheet, tow roads, planned routes, reach contours, and decluttered sites", () => {
@@ -464,7 +493,6 @@ describe("buildReplayLayers & route overlays", () => {
     expect(airspaceLayers.map((l) => l.id)).toContain("flight-airspace-class-b-sheet");
     const airspaceProps = (id: string) =>
       (airspaceLayers as unknown as FakeLayer[]).find((layer) => layer.id === id)!.props;
-    expect(airspaceProps("flight-airspace-vertical-edges").data).toHaveLength(4);
     // Highlighting works only on a pickable layer, whoever is listening.
     expect(airspaceProps("flight-airspace-prisms")).toMatchObject({
       autoHighlight: true,

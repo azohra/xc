@@ -176,8 +176,8 @@ export function normalizeAirspaceFeature(
 
   const normalized: AirspaceZoneProperties = {
     id:
-      typeof props.id === "string"
-        ? props.id
+      typeof props.id === "string" || typeof props.id === "number"
+        ? String(props.id)
         : typeof props.adminAreaId === "string"
           ? props.adminAreaId
           : raw.id !== undefined
@@ -328,33 +328,33 @@ export function airspaceCategoryStyle(category: AirspaceCategory): {
     case "class_c":
     case "class_d":
       return {
-        fillColor: [239, 68, 68, 36],
-        lineColor: [252, 129, 129, 235],
+        fillColor: [239, 68, 68, 27],
+        lineColor: [252, 129, 129, 225],
       };
     case "class_e":
       return {
-        fillColor: [56, 189, 248, 18],
-        lineColor: [125, 211, 252, 185],
+        fillColor: [56, 189, 248, 14],
+        lineColor: [125, 211, 252, 165],
       };
     case "transponder_e":
       return {
-        fillColor: [245, 158, 11, 30],
-        lineColor: [252, 211, 77, 225],
+        fillColor: [245, 158, 11, 23],
+        lineColor: [252, 211, 77, 215],
       };
     case "cya_hazard":
       return {
-        fillColor: [249, 115, 22, 20],
+        fillColor: [249, 115, 22, 17],
         lineColor: [251, 146, 60, 175],
       };
     case "cya_soaring":
       return {
-        fillColor: [34, 211, 238, 20],
+        fillColor: [34, 211, 238, 17],
         lineColor: [103, 232, 249, 195],
       };
     case "national_park":
       return {
-        fillColor: [16, 185, 129, 24],
-        lineColor: [52, 211, 153, 225],
+        fillColor: [16, 185, 129, 19],
+        lineColor: [52, 211, 153, 220],
       };
   }
 }
@@ -422,6 +422,7 @@ export function buildAirspace3dPrisms(
     const heightM = Math.max(1, scaledCeiling - scaledFloor);
     const { fillColor, lineColor } = airspaceCategoryStyle(props.category);
     const band = formatAirspaceBand(props);
+    const zoneId = props.id ?? String(featureIndex);
 
     const polygons =
       feature.geometry.type === "Polygon"
@@ -432,7 +433,8 @@ export function buildAirspace3dPrisms(
       if (rings.length === 0 || rings[0].length < 3) return;
       const liftedRings = rings.map((ring) => liftRing(ring, scaledFloor));
       prisms.push({
-        id: `${props.id ?? featureIndex}-${partIndex}`,
+        id: `${zoneId}-${partIndex}`,
+        zoneId,
         name: props.name,
         zoneClass: props.zoneClass,
         category: props.category,

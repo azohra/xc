@@ -23,15 +23,17 @@ export type GliderMesh = {
   shades: Float32Array;
 };
 
-/** A line row from front to back (`brake` pulls the trailing edge). */
-export type SuspensionLineRow = "a" | "b" | "c" | "brake";
+/** Which riser a line loads: `a` to `c` from front to back, `stabilo` off the B
+ *  riser to the wingtip, and `brake` to the trailing edge. */
+export type SuspensionLineRow = "a" | "b" | "c" | "stabilo" | "brake";
 
 export type SuspensionLine = {
   from: Vector;
   to: Vector;
   row: SuspensionLineRow;
-  /** `main` runs from the risers; `gallery` fans out from it to the ribs. */
-  stage: "main" | "gallery";
+  /** Sheathed `main` lines rise from the risers and fork into finer `mid` lines,
+   *  which fork again into the `gallery` lines sewn to the ribs. */
+  stage: "main" | "mid" | "gallery";
 };
 
 const FLAT_HALF_SPAN_M = 5.75;
@@ -63,16 +65,52 @@ const INTAKE_DEPTH = 0.6;
 const CARABINER: Vector = [-0.08, 0.24, 0.44];
 const MAILLON_Y_M = 0.27;
 const MAILLON_Z_M = 1.04;
-const MAILLON_X: Record<"a" | "b" | "c", number> = { a: 0.04, b: -0.02, c: -0.08 };
+const MAILLON_X: Record<"a" | "b" | "c", number> = { a: 0.05, b: -0.015, c: -0.08 };
 const BRAKE_PULLEY: Vector = [-0.1, 0.285, 0.99];
 const BRAKE_HANDLE: Vector = [0.02, 0.31, 0.96];
-const LINE_ROWS_U: Record<SuspensionLineRow, number> = { a: 0.1, b: 0.34, c: 0.6, brake: 0.98 };
-const CASCADE_HEIGHT = 0.6;
+const BRAKE_RING_M = 0.01;
+const TOGGLE_KNOT = 0.055;
+// Chord positions the lines are sewn to. There is no D riser: the C lines carry
+// both the C and D rows.
+const ATTACHMENT_U = { a: 0.1, b: 0.34, c: 0.58, d: 0.8, brake: 0.98 };
+// Ribs out from the wing's centre, by the main that carries them; each inner
+// list is one mid-line. The lightly loaded tip has no C lines.
+const INNER_RIBS = [
+  [1, 3],
+  [5, 7],
+];
+const MIDDLE_RIBS = [
+  [9, 11],
+  [13, 15],
+];
+const OUTER_RIBS = [
+  [17, 19],
+  [21, 23],
+];
+const BRAKE_RIBS = [
+  [9, 11, 13],
+  [15, 17, 19],
+  [21, 23, 25],
+];
+const STABILO_TABS: [rib: number, u: number][] = [
+  [25, 0.12],
+  [25, 0.52],
+  [26, 0.35],
+];
+// How far up its run each line forks, at the wing's centre and at its tip.
+const MAIN_FORK: [number, number] = [0.56, 0.47];
+const MID_FORK: [number, number] = [0.84, 0.78];
+const STABILO_FORK = 0.86;
+const BRAKE_FORK = 0.58;
+const BRAKE_FAN_FORK = 0.8;
+const BRAKE_BOW_M = 0.14;
+const BRAKE_BOW_SEGMENTS = 5;
 
 const RISER_ACCENT: Vector = [0.98, 0.3, 0.2];
 const HANDLE_ACCENT: Vector = [0.98, 0.68, 0.12];
 const WEBBING = 0.15;
 const METAL = 0.78;
+const CERAMIC = 0.95;
 
 function add(a: Vector, b: Vector): Vector {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -334,7 +372,7 @@ function backlitShade(cell: number, u: number): number {
   // One diagonal runs forward from each row of line attachments to mid-cell.
   const fromMid = Math.abs(cell - 0.5) * 2;
   const diagonal = Math.max(
-    ...[LINE_ROWS_U.b, LINE_ROWS_U.c, 0.86].map((row) =>
+    ...[ATTACHMENT_U.b, ATTACHMENT_U.c, ATTACHMENT_U.d].map((row) =>
       Math.max(0, 1 - Math.abs(u - (row - 0.14 * (1 - fromMid))) / 0.05),
     ),
   );
@@ -513,7 +551,14 @@ function box(mesh: MeshBuilder, centre: Vector, axes: [Vector, Vector, Vector], 
 }
 
 /** A thin ring about `axis`, for pulleys and carabiners. */
-function ring(mesh: MeshBuilder, centre: Vector, axis: Vector, radius: number, tube: number) {
+function ring(
+  mesh: MeshBuilder,
+  centre: Vector,
+  axis: Vector,
+  radius: number,
+  tube: number,
+  shade: Shade = METAL,
+) {
   const across = normalize(cross(axis, Math.abs(axis[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]));
   const up = normalize(cross(across, axis));
   const steps = 14;
@@ -528,7 +573,7 @@ function ring(mesh: MeshBuilder, centre: Vector, axis: Vector, radius: number, t
         scale(spoke, radius + Math.cos(angle) * tube),
         scale(axis, Math.sin(angle) * tube),
       );
-      return { point: add(centre, point), shade: METAL };
+      return { point: add(centre, point), shade };
     }),
   );
   mesh.grid(rows, (row, column) =>
@@ -654,24 +699,38 @@ function addFlightDeck(mesh: MeshBuilder) {
   slab([0.105, -0.045, 0.017], [0.022, 0.018, 0.005], [0.86, 0.28, 0.2]);
 }
 
+const maillonAt = (row: "a" | "b" | "c", side: number): Vector => [
+  MAILLON_X[row],
+  side * MAILLON_Y_M,
+  MAILLON_Z_M,
+];
+
 function addRisers(mesh: MeshBuilder) {
   for (const side of [-1, 1]) {
     const root = add(mirrored(CARABINER, side), [0, 0, 0.03]);
+    const along = (row: "a" | "b" | "c", t: number) => lerp(root, maillonAt(row, side), t);
     for (const row of ["c", "b", "a"] as const) {
-      const maillon: Vector = [MAILLON_X[row], side * MAILLON_Y_M, MAILLON_Z_M];
-      limb(mesh, root, maillon, 0.016, row === "a" ? RISER_ACCENT : WEBBING, 0.006);
-      limb(mesh, subtract(maillon, [0, 0, 0.02]), add(maillon, [0, 0, 0.022]), 0.01, METAL);
+      const maillon = maillonAt(row, side);
+      limb(mesh, root, maillon, 0.012, row === "a" ? RISER_ACCENT : WEBBING, 0.004);
+      limb(mesh, subtract(maillon, [0, 0, 0.02]), add(maillon, [0, 0, 0.018]), 0.007, METAL);
     }
+    // Pulling the C riser's grip draws B down with it through the bridge. Both
+    // stay slim and outboard, clear of the pilot's view and its near plane.
+    limb(mesh, along("b", 0.7), along("c", 0.66), 0.007, WEBBING, 0.004);
+    const outboard: Vector = [0.004, side * 0.01, 0];
+    limb(mesh, add(along("c", 0.77), outboard), add(along("c", 0.84), outboard), 0.006, 0.6);
     const pulley = mirrored(BRAKE_PULLEY, side);
-    limb(mesh, [-0.078, side * 0.268, 0.99], pulley, 0.01, WEBBING);
-    ring(mesh, pulley, [1, 0, 0], 0.014, 0.004);
+    const hanger = along("c", 0.91);
+    const rim = add(pulley, scale(normalize(subtract(hanger, pulley)), BRAKE_RING_M));
+    limb(mesh, hanger, rim, 0.006, WEBBING, 0.004);
+    ring(mesh, pulley, [1, 0, 0], BRAKE_RING_M, 0.003, CERAMIC);
     // The brake toggle: a webbing triangle on a stiff grip.
     const handle = mirrored(BRAKE_HANDLE, side);
-    const knot = add(handle, [0, 0, 0.055]);
+    const knot = add(handle, [0, 0, TOGGLE_KNOT]);
     const grip = (x: number): Vector => add(handle, [x, side * 0.004, -0.045]);
-    limb(mesh, knot, grip(-0.05), 0.016, HANDLE_ACCENT, 0.008);
-    limb(mesh, knot, grip(0.05), 0.016, HANDLE_ACCENT, 0.008);
-    limb(mesh, grip(-0.058), grip(0.058), 0.026, 0.2);
+    limb(mesh, knot, grip(-0.036), 0.009, HANDLE_ACCENT, 0.005);
+    limb(mesh, knot, grip(0.036), 0.009, HANDLE_ACCENT, 0.005);
+    limb(mesh, grip(-0.042), grip(0.042), 0.01, 0.34);
   }
 }
 
@@ -745,38 +804,88 @@ export function pilotBodyMesh(): GliderMesh {
 
 // --- Suspension lines -------------------------------------------------------
 
-function attachment(rib: number, u: number): Vector {
-  return surfacePoint(wingLayout().stations[rib * CELL_STATIONS.length], u, "lower");
+/** Where a line meets the rib `out` ribs from the wing's centre. */
+function attachment(side: number, out: number, u: number): Vector {
+  return surfacePoint(
+    wingLayout().stations[(CELLS / 2 + side * out) * CELL_STATIONS.length],
+    u,
+    "lower",
+  );
 }
 
-/** The line set, body frame: each row's mains rise from its maillon and split
- *  into a gallery line for each rib; the brakes run through their pulleys. */
+function midpoint(points: Vector[]): Vector {
+  return scale(
+    points.reduce((sum, point) => add(sum, point)),
+    1 / points.length,
+  );
+}
+
+/** A 2.5-liner's line set, body frame. Three A and three B mains a side carry
+ *  the span; two C mains hold the C and D rows of its inner two thirds, leaving
+ *  the tip on A, B, and the stabilo. One brake main a side fans out to the outer
+ *  two thirds of the trailing edge. */
 export function suspensionLines(): SuspensionLine[] {
   const lines: SuspensionLine[] = [];
-  const cascade = (from: Vector, ribs: number[], row: SuspensionLineRow) => {
-    const attachments = ribs.map((rib) => attachment(rib, LINE_ROWS_U[row]));
-    const mean = scale(
-      attachments.reduce((sum, point) => add(sum, point), [0, 0, 0]),
-      1 / attachments.length,
-    );
-    const junction = lerp(from, mean, CASCADE_HEIGHT);
-    lines.push({ from, to: junction, row, stage: "main" });
-    for (const to of attachments) lines.push({ from: junction, to, row, stage: "gallery" });
-  };
   for (const side of [-1, 1]) {
-    const ribs = Array.from({ length: CELLS / 4 }, (_, k) => CELLS / 2 + side * (2 * k + 1));
-    // The middle of the wing carries most of the load, three ribs to a main;
-    // the lightly loaded tip shares four.
-    const groups = [ribs.slice(0, 3), ribs.slice(3, 6), ribs.slice(6, 9), ribs.slice(9)];
-    for (const row of ["a", "b", "c"] as const) {
-      const maillon: Vector = [MAILLON_X[row], side * MAILLON_Y_M, MAILLON_Z_M];
-      for (const group of groups) cascade(maillon, group, row);
+    /** Forks at `from` into a mid-line per branch, each forking again `fork` of
+     *  the way from the riser to the cloth, where `from` is at `reached`. */
+    const cascade = (
+      from: Vector,
+      reached: number,
+      branches: { fork: number; tops: Vector[] }[],
+      row: SuspensionLineRow,
+    ) => {
+      for (const { fork, tops } of branches) {
+        const junction = lerp(from, midpoint(tops), (fork - reached) / (1 - reached));
+        lines.push({ from, to: junction, row, stage: "mid" });
+        for (const to of tops) lines.push({ from: junction, to, row, stage: "gallery" });
+      }
+    };
+    const forkAt = ([centre, tip]: [number, number], ribs: number[]) =>
+      centre + ((tip - centre) * (ribs[0] + ribs[ribs.length - 1])) / CELLS;
+
+    const rig = (row: "a" | "b" | "c", rows: number[], groups: number[][][]) => {
+      const from = maillonAt(row, side);
+      for (const group of groups) {
+        const branches = group.map((ribs) => ({
+          fork: forkAt(MID_FORK, ribs),
+          tops: ribs.flatMap((rib) => rows.map((u) => attachment(side, rib, u))),
+        }));
+        const fork = forkAt(MAIN_FORK, group.flat());
+        const to = lerp(from, midpoint(branches.flatMap(({ tops }) => tops)), fork);
+        lines.push({ from, to, row, stage: "main" });
+        cascade(to, fork, branches, row);
+      }
+    };
+    rig("a", [ATTACHMENT_U.a], [INNER_RIBS, MIDDLE_RIBS, OUTER_RIBS]);
+    rig("b", [ATTACHMENT_U.b], [INNER_RIBS, MIDDLE_RIBS, OUTER_RIBS]);
+    rig("c", [ATTACHMENT_U.c, ATTACHMENT_U.d], [INNER_RIBS, MIDDLE_RIBS]);
+
+    const tabs = STABILO_TABS.map(([rib, u]) => attachment(side, rib, u));
+    const stabiloFoot = maillonAt("b", side);
+    const stabiloFork = lerp(stabiloFoot, midpoint(tabs), STABILO_FORK);
+    lines.push({ from: stabiloFoot, to: stabiloFork, row: "stabilo", stage: "main" });
+    for (const to of tabs) {
+      lines.push({ from: stabiloFork, to, row: "stabilo", stage: "gallery" });
     }
+
     const pulley = mirrored(BRAKE_PULLEY, side);
-    const knot = add(mirrored(BRAKE_HANDLE, side), [0, 0, 0.055]);
+    const knot = add(mirrored(BRAKE_HANDLE, side), [0, 0, TOGGLE_KNOT]);
     lines.push({ from: knot, to: pulley, row: "brake", stage: "main" });
-    cascade(pulley, ribs.slice(4, 8), "brake");
-    cascade(pulley, ribs.slice(8), "brake");
+    const fans = BRAKE_RIBS.map((ribs) => ({
+      fork: BRAKE_FAN_FORK,
+      tops: ribs.map((rib) => attachment(side, rib, ATTACHMENT_U.brake)),
+    }));
+    const brakeFork = lerp(pulley, midpoint(fans.flatMap(({ tops }) => tops)), BRAKE_FORK);
+    // Barely loaded, the brake main bows aft in the airflow.
+    let from = pulley;
+    for (let segment = 1; segment <= BRAKE_BOW_SEGMENTS; segment += 1) {
+      const t = segment / BRAKE_BOW_SEGMENTS;
+      const to = add(lerp(pulley, brakeFork, t), [-BRAKE_BOW_M * 4 * t * (1 - t), 0, 0]);
+      lines.push({ from, to, row: "brake", stage: "main" });
+      from = to;
+    }
+    cascade(from, BRAKE_FORK, fans, "brake");
   }
   return lines;
 }
