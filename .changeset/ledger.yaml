@@ -2,6 +2,10 @@
   dir: airspace
   intents:
     - sharp-lizards-dance
+"@azohra/xc.airspace@0.2.0":
+  dir: airspace
+  intents:
+    - clear-walls-stand
 "@azohra/xc.core@0.1.1":
   dir: core
   intents:
@@ -10,7 +14,15 @@
   dir: core
   intents:
     - cool-waves-drive
+"@azohra/xc.core@0.3.0":
+  dir: core
+  intents:
+    - calm-eyes-lead
 "@azohra/xc.replay@0.1.1":
   dir: replay
   intents:
     - sharp-lizards-dance
+"@azohra/xc.replay@0.2.0":
+  dir: replay
+  intents:
+    - bright-wings-turn

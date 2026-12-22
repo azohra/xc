@@ -1,6 +1,6 @@
 {
   "name": "@azohra/xc.core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared free-flight track contracts, IGC parsing, thermal and glide analysis, multi-pilot replay math, XContest scoring, instrument task export, and Zod schemas for xc by Azohra.",
   "keywords": [
     "paragliding",
