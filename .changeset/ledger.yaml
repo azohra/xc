@@ -6,6 +6,10 @@
   dir: core
   intents:
     - sharp-lizards-dance
+"@azohra/xc.core@0.2.0":
+  dir: core
+  intents:
+    - cool-waves-drive
 "@azohra/xc.replay@0.1.1":
   dir: replay
   intents:
