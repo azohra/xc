@@ -75,6 +75,8 @@ export type RawAirspaceCollection = {
 // --- Pure 3D prism & ceiling geometry contracts ---
 
 export type AirspaceHoverInfo = {
+  /** The zone's own `properties.id`, shared by every part of a multi-polygon. */
+  id: string;
   name: string;
   zoneClass: string;
   category: AirspaceCategory;
@@ -86,7 +88,10 @@ export type AirspaceHoverInfo = {
 };
 
 export type AirspacePrism = {
+  /** Unique per polygon part: `${zoneId}-${partIndex}`. */
   id: string;
+  /** The zone's own `properties.id`, shared by every part of a multi-polygon. */
+  zoneId: string;
   name: string;
   zoneClass: string;
   category: AirspaceCategory;

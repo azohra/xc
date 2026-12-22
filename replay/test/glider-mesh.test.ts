@@ -12,6 +12,7 @@ import {
   pitchDeg,
   suspensionLines,
   type GliderMesh,
+  type SuspensionLineRow,
 } from "../src/glider-mesh.js";
 
 function wellFormed(mesh: GliderMesh) {
@@ -99,16 +100,60 @@ describe("glider meshes", () => {
 describe("suspension lines", () => {
   const lines = suspensionLines();
 
-  it("rigs every row symmetrically, each gallery line hanging from a main", () => {
-    for (const row of ["a", "b", "c", "brake"] as const) {
-      const inRow = lines.filter((line) => line.row === row);
-      const mains = inRow.filter((line) => line.stage === "main");
-      const gallery = inRow.filter((line) => line.stage === "gallery");
-      expect(mains.filter(({ to }) => to[1] > 0)).toHaveLength(mains.length / 2);
-      const junctions = new Set(mains.map(({ to }) => to.join()));
-      expect(gallery.length).toBeGreaterThan(mains.length);
-      for (const { from } of gallery) expect(junctions.has(from.join())).toBe(true);
+  const key = (point: readonly number[]) => point.join();
+  const feet = new Set(lines.map(({ from }) => key(from)));
+  const heads = new Set(lines.map(({ to }) => key(to)));
+  const leftMains = lines.filter((line) => line.stage === "main" && line.to[1] > 0);
+  /** Mains leaving a riser or brake toggle, rather than continuing another line. */
+  const rooted = (row: SuspensionLineRow) =>
+    leftMains.filter((line) => line.row === row && !heads.has(key(line.from)));
+
+  it("rigs a 2.5-liner: three A, three B, two C, one stabilo, and one brake main a side", () => {
+    expect(rooted("a")).toHaveLength(3);
+    expect(rooted("b")).toHaveLength(3);
+    expect(rooted("c")).toHaveLength(2);
+    expect(rooted("stabilo")).toHaveLength(1);
+    expect(rooted("brake")).toHaveLength(1);
+    for (const row of ["a", "b", "c"] as const) {
+      expect(new Set(rooted(row).map(({ from }) => key(from))).size).toBe(1);
     }
+  });
+
+  it("runs a single brake line from the toggle, through the pulley, to its fork", () => {
+    let [line] = rooted("brake");
+    let next = [line];
+    while (next.length === 1 && next[0].stage === "main") {
+      [line] = next;
+      next = lines.filter(({ from }) => key(from) === key(line.to));
+    }
+    expect(next.length).toBeGreaterThanOrEqual(2);
+    expect(next.every(({ row, stage }) => row === "brake" && stage === "mid")).toBe(true);
+  });
+
+  it("joins every line to the one below it and mirrors both sides", () => {
+    for (const { from, stage } of lines) {
+      if (stage !== "main") expect(heads.has(key(from))).toBe(true);
+    }
+    for (const { to, stage } of lines) {
+      if (stage !== "gallery") expect(feet.has(key(to))).toBe(true);
+    }
+    for (const { from, to } of lines) {
+      const mirror = lines.some(
+        (other) =>
+          Math.hypot(other.to[0] - to[0], other.to[1] + to[1], other.to[2] - to[2]) < 1e-6 &&
+          Math.hypot(other.from[0] - from[0], other.from[1] + from[1], other.from[2] - from[2]) <
+            1e-6,
+      );
+      expect(mirror).toBe(true);
+    }
+  });
+
+  it("leaves the wingtip on A, B, and the stabilo", () => {
+    const reach = (row: SuspensionLineRow) =>
+      Math.max(...lines.filter((line) => line.row === row).map(({ to }) => to[1]));
+    expect(reach("c")).toBeLessThan(reach("a") - 0.5);
+    expect(reach("c")).toBeLessThan(reach("b") - 0.5);
+    expect(reach("stabilo")).toBeGreaterThan(reach("a"));
   });
 
   it("orders the rows from the leading edge back", () => {

@@ -83,6 +83,8 @@ const RELIEF_LAYER = "flight-relief";
 const SHADOW_SOURCE = "glider-shadows";
 const SHADOW_LAYER = "glider-shadows";
 
+// Slabs that start above the 12,500 ft Class B floor sit over every VFR flight.
+const AIRSPACE_MAX_FLOOR_M = 3_800;
 const FREE_PITCH_DEG = 55;
 const MAP_MAX_PITCH_DEG = 85;
 // Close to the cockpit the camera needs more zoom than MapLibre's default 22;
@@ -1273,6 +1275,7 @@ export class FlightReplayScene {
               bundle: deck.bundle,
               collection: replayState.airspaceCollection,
               dayMode: replayState.airspaceDayMode ?? "weekday",
+              maxFloorM: AIRSPACE_MAX_FLOOR_M,
               onHoverAirspace: (info) => this.state.replay.onHoverAirspace?.(info),
               prisms: replayState.airspacePrisms,
               relief: this.currentRelief,
