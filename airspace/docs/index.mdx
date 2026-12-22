@@ -1,0 +1,57 @@
+---
+title: "@azohra/xc.airspace"
+description: "OpenAir parsing and export, 3D airspace prism geometry, spatial clearance indexing, and HPAC/FAI flight compliance auditing."
+---
+
+`@azohra/xc.airspace` parses OpenAir `.air` files and NAV CANADA Designated
+Airspace Handbook (DAH) or National Park GeoJSON collections into typed
+airspace volumes, 3D extruded prism geometry, spatial clearance queries, and
+HPAC/FAI compliance reports. It has no DOM or WebGL dependencies and runs in
+Node 22+, Web Workers, and browsers.
+
+```sh
+pnpm add @azohra/xc.airspace
+```
+
+## Subpath exports
+
+- **`@azohra/xc.airspace/openair`** — OpenAir parser (`parseOpenAir`,
+  supporting `AC`, `AN`, `AL`, `AH`, `DP`, `V X=`, `V D=`, `DC`, `DA`, and `DB`
+  records) and filtered `.air` exporter (`generateFilteredOpenAir`).
+- **`@azohra/xc.airspace/prisms`** — DAH and National Park GeoJSON
+  normalization, weekday/weekend and `maxFloorM` filtering, aviation category
+  styling, 3D extruded `AirspacePrism` geometry (`buildAirspace3dPrisms`), and
+  the 12,500 ft / 3,810 m Canadian Class B ceiling sheet
+  (`buildClassBCeilingSheet`).
+- **`@azohra/xc.airspace/grid`** — 0.5° spatial `AirspaceIndex`
+  (`createAirspaceIndex`) for point ceiling lookups, leg clearance checks, and
+  listing weekday-only zones within a bounding box.
+- **`@azohra/xc.airspace/audit`** — HPAC and FAI Section 7D compliance
+  auditing (`auditTrackCompliance`): tow release height (`<= 1,000 m AGL`),
+  dual GPS and barometric altitude airspace checks, Class B ceiling checks, US
+  border crossings, National Park boundaries, 400 m closed-circuit closure, and
+  NOAA civil twilight margin.
+
+## Quick start
+
+```ts
+import { createAirspaceIndex } from "@azohra/xc.airspace/grid";
+import { parseOpenAir } from "@azohra/xc.airspace/openair";
+import { buildAirspace3dPrisms } from "@azohra/xc.airspace/prisms";
+
+const collection = parseOpenAir(openAirText);
+const prisms = buildAirspace3dPrisms(collection, {
+  dayMode: "weekend",
+  maxFloorM: 3810,
+});
+const index = createAirspaceIndex(collection);
+const ceiling = index.pointCeilingM(51.47, -109.42, { dayMode: "weekend" });
+```
+
+## Scope and VFR responsibility
+
+Airspace visualization and automated compliance audits depend on the accuracy
+and currency of the dataset you pass in, and OpenAir AGL limits require terrain
+elevation context to convert to MSL. Nothing in `@azohra/xc.airspace` replaces
+a VFR pilot's legal obligation to verify current aeronautical charts, the DAH,
+the Canada Flight Supplement (CFS), and active NOTAMs before flying.

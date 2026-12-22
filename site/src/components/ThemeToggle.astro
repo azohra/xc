@@ -1,0 +1,46 @@
+<xc-theme-toggle>
+  <button type="button" class="theme-toggle" aria-live="polite">
+    <span class="theme-toggle-icon" aria-hidden="true"></span>
+    <span data-theme-label>Theme</span>
+  </button>
+</xc-theme-toggle>
+
+<script>
+  type Mode = "auto" | "light" | "dark";
+  const ORDER: Mode[] = ["auto", "light", "dark"];
+  const LABELS: Record<Mode, string> = { auto: "Auto", light: "Light", dark: "Dark" };
+
+  interface ThemeApi {
+    readonly mode: Mode;
+    set(next: Mode): void;
+  }
+
+  const api = (): ThemeApi | undefined => (window as unknown as { __xcTheme?: ThemeApi }).__xcTheme;
+
+  class XcThemeToggle extends HTMLElement {
+    button = this.querySelector("button")!;
+    label = this.querySelector("[data-theme-label]")!;
+
+    constructor() {
+      super();
+      this.button.addEventListener("click", () => {
+        const provider = api();
+        if (!provider) return;
+        const next = ORDER[(ORDER.indexOf(provider.mode) + 1) % ORDER.length];
+        provider.set(next);
+      });
+      window.addEventListener("xc-theme-change", () => this.render());
+      this.render();
+    }
+
+    render() {
+      const mode = api()?.mode ?? "auto";
+      this.label.textContent = LABELS[mode];
+      this.button.setAttribute("aria-label", `Colour theme: ${LABELS[mode]}. Activate to change.`);
+    }
+  }
+
+  if (!customElements.get("xc-theme-toggle")) {
+    customElements.define("xc-theme-toggle", XcThemeToggle);
+  }
+</script>

@@ -1,0 +1,120 @@
+---
+import BrandLockup from "../components/BrandLockup.astro";
+import GitHubMark from "../components/GitHubMark.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import {
+  DOCS_LINK,
+  GITHUB_URL,
+  METEO_URL,
+  NAV_LINKS,
+  PACKAGE_DOC_LINKS,
+  PRODUCT_LINKS,
+  type NavKey,
+} from "../lib/nav";
+import { THEME_PIN_SCRIPT } from "../lib/theme-pin";
+import "@fontsource-variable/instrument-sans";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans/700.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "../styles/theme.css";
+
+interface Props {
+  title: string;
+  description: string;
+  activeNav?: NavKey;
+  hideFooter?: boolean;
+}
+
+const { title, description, activeNav, hideFooter = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="twitter:card" content="summary" />
+    <script is:inline set:html={THEME_PIN_SCRIPT} />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-bar">
+        <a class="site-brand" href="/" aria-label="xc by Azohra home">
+          <BrandLockup showDescriptor />
+        </a>
+        <nav class="site-nav" aria-label="Project">
+          <span class="site-nav__products">
+            {PRODUCT_LINKS.map(({ label, href, key }) => (
+              <a href={href} aria-current={activeNav === key ? "page" : undefined}>
+                {label}
+              </a>
+            ))}
+          </span>
+          <a
+            class="site-nav__docs"
+            href={DOCS_LINK.href}
+            aria-current={activeNav === DOCS_LINK.key ? "page" : undefined}
+          >
+            {DOCS_LINK.label}
+          </a>
+          <span class="site-nav__quiet">
+            <a href={METEO_URL}>meteo</a>
+          </span>
+          <a class="site-nav__github" href={GITHUB_URL} aria-label="GitHub repository">
+            <GitHubMark />
+          </a>
+        </nav>
+        <div class="site-header-actions">
+          <ThemeToggle />
+          <details class="site-mobile-menu">
+            <summary class="site-mobile-menu__trigger" aria-label="Navigation menu">
+              <span class="site-mobile-menu__bars" aria-hidden="true"></span>
+              <span>Menu</span>
+            </summary>
+            <nav class="site-mobile-menu__panel" aria-label="Project navigation">
+              {NAV_LINKS.map(({ label, href, key }) => (
+                <a href={href} aria-current={activeNav === key ? "page" : undefined}>
+                  {label}
+                </a>
+              ))}
+              {PACKAGE_DOC_LINKS.map(({ label, href }) => (
+                <a href={href}>xc.{label}</a>
+              ))}
+              <a href={METEO_URL}>meteo</a>
+              <a href={GITHUB_URL}>GitHub</a>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <slot />
+
+    {!hideFooter && <SiteFooter />}
+    <script is:inline>
+      (() => {
+        const menu = document.querySelector(".site-mobile-menu");
+        if (!(menu instanceof HTMLDetailsElement)) return;
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && menu.open) menu.open = false;
+        });
+        document.addEventListener("click", (e) => {
+          if (menu.open && e.target instanceof Node && !menu.contains(e.target)) {
+            menu.open = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

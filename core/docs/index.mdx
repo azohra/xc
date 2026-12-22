@@ -1,0 +1,59 @@
+---
+title: "@azohra/xc.core"
+description: "Flight-track types, IGC parsing, thermal and glide analysis, multi-pilot replay math, XContest route scoring, instrument task export, and Zod schemas."
+---
+
+`@azohra/xc.core` is the pure TypeScript foundation shared by
+`@azohra/xc.airspace` and `@azohra/xc.replay`. It has no DOM or WebGL
+dependencies and runs in Node 22+, Web Workers, and browsers.
+
+```sh
+pnpm add @azohra/xc.core
+```
+
+## Subpath exports
+
+- **`@azohra/xc.core`** — shared track types (`FlightTrackFile`), math,
+  geodetic and NOAA solar helpers, glider kinematics, thermal and glide
+  analysis, multi-pilot replay engine, sync, clock, compressed timeline,
+  tracking camera controllers, DEM ground sampling, track colour ramps,
+  formatters, flight-book helpers, instrument exporters, and Zod schemas.
+- **`@azohra/xc.core/igc`** — lenient IGC parser (`parseIgcToTrackFile`,
+  `extractIgcFixes`) with UTC midnight rollover handling, barometric dropout
+  bridging, logged wind extraction, G-record detection, and optional ground
+  trimming (`trimGroundFixes`).
+- **`@azohra/xc.core/scoring`** — XContest route optimizer (`solveXContest`,
+  `solveXcRoutes`, `extractXcRouteOverlay`) with HPAC/FAI 400 m closed-circuit
+  closure checks (`HPAC_CLOSURE_LIMIT_M`).
+- **`@azohra/xc.core/instruments`** — flight-instrument task generators for
+  XCTrack (`.xctsk`) and SeeYou (`.cup`).
+- **`@azohra/xc.core/validation`** — Zod v4 schemas for `FlightTrackFile`,
+  flight metadata, replay inputs, and logbook queries.
+
+## Quick start
+
+```ts
+import { analyzeFlight, computeGlideStats, createReplay } from "@azohra/xc.core";
+import { parseIgcToTrackFile } from "@azohra/xc.core/igc";
+import { solveXcRoutes } from "@azohra/xc.core/scoring";
+
+const parsed = parseIgcToTrackFile(igcText, "flight-1");
+const analysis = analyzeFlight(parsed.track);
+const stats = computeGlideStats(analysis, parsed.track);
+const replay = createReplay([{ summary: parsed.summary, file: parsed.track }]);
+const routes = solveXcRoutes("flight-1", igcText);
+```
+
+## Altitude channels and scoring boundaries
+
+`FlightTrackFile` stores logged GPS altitude in `altitudes` (matching terrain
+DEM elevation in MSL) and keeps pressure altitude in `altitudesBaro` (`null`
+when the logger recorded no usable pressure channel). Variometer derivations
+prefer `altitudesBaro` when present and fall back to GPS altitude when it is
+missing.
+
+`solveXcRoutes` computes free-distance and triangle routes under XContest rules
+using `igc-xc-score`, along with the 400 m closed-circuit gap check used by
+HPAC and FAI Section 7D. Formal record ratification still requires checking the
+original IGC file, G-record signature, declarations, and official airspace
+review.

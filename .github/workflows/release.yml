@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full merged package-version commit SHA (required for retries after main advances)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  # npm trusted publishing: npm accepts this workflow, by filename, in place of a token.
+  id-token: write
+
+# One release at a time, each to its end. Every closed pull request starts a
+# run here, and a run that joins a single-place queue cancels the one waiting,
+# so the queue holds them all: a release waiting its turn is never dropped.
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.merged == true &&
+        github.event.pull_request.head.ref == 'release/main' &&
+        github.event.pull_request.head.repo.full_name == github.repository))
+    name: Release
+    runs-on: ubuntu-latest
+    # The release waits up to twenty minutes for npm to serve what it accepted.
+    timeout-minutes: 30
+    env:
+      MISE_JOBS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Select merged release source
+        env:
+          RELEASE_COMMIT: ${{ github.event.pull_request.merge_commit_sha || inputs.commit }}
+        # The release script comes from the release commit, and older ones
+        # accept origin only with the .git suffix that checkout leaves off.
+        run: |
+          [[ "$RELEASE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q origin main
+          git merge-base --is-ancestor "$RELEASE_COMMIT" origin/main
+          git checkout --detach "$RELEASE_COMMIT"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        with:
+          minimum_release_age: 24h
+      - name: Configure tag author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: mise run release
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,167 @@
+---
+import { GITHUB_URL, METEO_URL } from "../../lib/nav";
+import XcMark from "../XcMark.astro";
+---
+
+<section class="home-closing" aria-labelledby="home-closing-title">
+  <div class="home-closing__inner">
+    <div class="home-closing__band">
+      <div class="home-closing__mark" aria-hidden="true">
+        <XcMark />
+      </div>
+      <h2 id="home-closing-title">Built in the open</h2>
+      <p class="home-closing__mission">
+        MIT-licensed TypeScript packages for pilots, clubs, and developers building flight logbooks,
+        airspace checks, and 3D replay viewers.
+      </p>
+      <nav class="home-closing__links" aria-label="Related projects and links">
+        <span class="home-closing__links-group">
+          <span class="home-closing__links-label">Sibling platform</span>
+          <a href={METEO_URL}>meteo.azohra.com</a>
+        </span>
+        <span class="home-closing__links-group">
+          <span class="home-closing__links-label">Explore</span>
+          <a href="/playground/">Playground</a>
+          <a href="/docs/">Documentation</a>
+          <a href={GITHUB_URL}>GitHub</a>
+        </span>
+      </nav>
+      <p class="home-closing__signoff">
+        Made with{" "}
+        <span class="home-closing__heart" aria-hidden="true">
+          ♥
+        </span>
+        <span class="sr-only">love</span> by Justin Watts.
+      </p>
+      <p class="home-closing__legal">
+        Code is <a href={`${GITHUB_URL}/blob/main/LICENSE`}>MIT licensed</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-closing {
+    color: #e7f3f7;
+    background: #0c5b72;
+  }
+
+  .home-closing::before {
+    display: block;
+    height: 4px;
+    background: var(--band-gradient);
+    content: "";
+  }
+
+  .home-closing__inner {
+    width: min(74.25rem, calc(100% - 3.5rem));
+    margin-inline: auto;
+  }
+
+  .home-closing__band {
+    display: grid;
+    justify-items: center;
+    padding: clamp(2.8rem, 6vw, 4.5rem) 0 clamp(1.8rem, 3.5vw, 2.6rem);
+    text-align: center;
+  }
+
+  .home-closing__mark {
+    width: 3.8rem;
+    color: #7fd7ec;
+  }
+
+  .home-closing__mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  h2 {
+    margin: 1.6rem 0 0;
+    color: #ffffff;
+    font-size: clamp(2rem, 3.8vw, 2.8rem);
+    line-height: 1.08;
+  }
+
+  .home-closing__mission {
+    max-width: 44rem;
+    margin: 1rem 0 0;
+    font-size: clamp(1rem, 1.8vw, 1.18rem);
+    line-height: 1.55;
+  }
+
+  .home-closing__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem 2.4rem;
+    justify-content: center;
+    width: 100%;
+    margin-block-start: clamp(2rem, 4vw, 2.8rem);
+    padding-block-start: 1.1rem;
+    border-block-start: 1px solid color-mix(in srgb, #7fd7ec 30%, transparent);
+  }
+
+  .home-closing__links-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.7rem 1.1rem;
+    align-items: baseline;
+  }
+
+  .home-closing__links-label {
+    color: #7fd7ec;
+    font: 600 0.86rem/1.4 var(--sans);
+  }
+
+  .home-closing__links a {
+    color: #e7f3f7;
+    font: 600 0.92rem/1.5 var(--sans);
+  }
+
+  .home-closing__links a:hover {
+    color: #7fd7ec;
+    text-decoration: underline;
+  }
+
+  .home-closing__signoff {
+    margin: 1.6rem 0 0;
+    color: #e7f3f7;
+    font-size: 0.85rem;
+  }
+
+  .home-closing__heart {
+    color: #7fd7ec;
+  }
+
+  .home-closing__legal {
+    margin: 0.9rem 0 0;
+    color: color-mix(in srgb, #e7f3f7 82%, #0c5b72);
+    font: 0.8rem/1.6 var(--sans);
+  }
+
+  .home-closing__legal a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 44rem) {
+    .home-closing__inner {
+      width: min(100% - 2rem, 74.25rem);
+    }
+
+    .home-closing__links {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+</style>

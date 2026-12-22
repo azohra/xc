@@ -1,0 +1,6 @@
+# actionlint 1.7.12, the newest release, predates the queue key GitHub added
+# to concurrency on 2026-05-07 (rhysd/actionlint#657).
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

@@ -1,0 +1,113 @@
+---
+title: "@azohra/xc.replay"
+description: Browser 3D flight replay built on MapLibre GL and deck.gl with full-resolution tracks, banking glider meshes, airspace prisms, keyless basemaps, and Web Audio vario.
+---
+
+`@azohra/xc.replay` renders interactive 3D flight replays in the browser on top
+of MapLibre GL terrain and interleaved deck.gl layers.
+
+```sh
+pnpm add @azohra/xc.replay maplibre-gl
+```
+
+Import `maplibre-gl/dist/maplibre-gl.css` in your application stylesheet so
+MapLibre controls and attribution render properly.
+
+## Subpath exports
+
+| Import path | Contents |
+| --- | --- |
+| `@azohra/xc.replay` | Full browser replay barrel. |
+| `@azohra/xc.replay/scene` | `FlightReplayScene`, `createOpenStyleProvider`, `OPEN_REPLAY_MAP_STYLES`, `createMaptilerStyleProvider`, `MAPTILER_REPLAY_MAP_STYLES`, and `ReplayStyleProvider`. |
+| `@azohra/xc.replay/deck` | Lazy `loadDeck()`, `buildTrackData`, `buildReplayLayers`, `buildAirspaceLayers`, `buildThermalLayers`, `buildXcRouteLayers`, `buildSiteLayers`, `buildGhostLayers`, `createFlightLighting`, `pilotPoses`, and `scalePoses`. |
+| `@azohra/xc.replay/audio` | Web Audio variometer synthesizer (`createVarioAudio`, `varioToneFor`, `VARIO_AUDIO_MAX_SPEED`). |
+
+## Mounting `FlightReplayScene`
+
+By default `FlightReplayScene` uses `createOpenStyleProvider()`, which needs no
+API keys:
+
+- **Terrain**: AWS Elevation Tiles (Mapzen Terrarium DEM).
+- **Basemaps** (`OPEN_REPLAY_MAP_STYLES`): `satellite` (Esri World Imagery plus
+  Esri reference labels), `terrain` (Esri World Topo), `streets` (OpenFreeMap
+  Liberty), and `positron` (OpenFreeMap Positron).
+
+When you have a MapTiler key or regional LiDAR Terrarium tiles, pass
+`createMaptilerStyleProvider({ apiKey, regionalTerrain })` or implement
+`ReplayStyleProvider`.
+
+If your viewer docks a playback bar or barogram at the bottom of the map
+container, pass `bottomOverlay` so `fitBounds` subtracts that dock height from
+its padding and keeps tracks above the controls:
+
+```ts
+import { createReplay, createReplayClock } from "@azohra/xc.core";
+import {
+  FlightReplayScene,
+  createOpenStyleProvider,
+} from "@azohra/xc.replay/scene";
+
+const replay = createReplay([{ summary: parsed.summary, file: parsed.track }]);
+const clock = createReplayClock({ startMs: replay.startMs, endMs: replay.endMs });
+
+const scene = new FlightReplayScene({
+  container,
+  initialBounds: replay.bounds(),
+  styleId: "satellite",
+  styleProvider: createOpenStyleProvider(),
+  bottomOverlay: () => document.getElementById("replay-dock"),
+  initialReplay: {
+    activeBounds: replay.bounds(),
+    activeFlightId: parsed.summary.id,
+    analyses: new Map([[parsed.summary.id, analysis]]),
+    cameraMode: "free",
+    cameraResetToken: 0,
+    clock,
+    colorFor: () => "#0f7490",
+    followId: parsed.summary.id,
+    onFollowPilot: () => {},
+    onSeek: (tMs) => clock.seek(tMs),
+    overlays: { airspace: true, curtain: true, thermals: true },
+    airspaceCollection,
+    replay,
+  },
+  onStyleFailedChange: (failed) => {
+    if (failed) console.error("WebGL2 or map style failed to initialize");
+  },
+});
+```
+
+Call `scene.sync(nextState)` whenever camera mode, overlays, or the active
+flight changes, `scene.setStyle(styleId)` to switch basemaps,
+`scene.setTheme("light" | "dark")` on theme toggle, `scene.resize()` if a
+hidden tab becomes visible, and `scene.dispose()` on unmount.
+
+## Rendering details
+
+- **Full-resolution binary tracks**: tracks are packed into typed GPU buffers
+  so long cross-country flights keep every circling thermal turn sharp without
+  rebuilding layers each frame.
+- **Banking glider meshes**: procedural paraglider canopy, suspension lines,
+  and pilot meshes bank from `PilotFrame.turnRateDegS`, with screen-space
+  minimum scaling (`scalePoses`, `GLIDER_MIN_PX`) so wings remain visible when
+  zoomed out.
+- **Five camera modes**: `free`, `chase`, `orbit`, `fpv` (rolled with the
+  wing's bank angle), and `top`, driven by `@azohra/xc.core` camera
+  controllers.
+- **Multi-pilot and ghost comparison**: pass multiple `ReplayEntry` flights to
+  `createReplay`, or mark historical benchmark flights with `isGhost: true`, to
+  compare climbs, glides, and separation (`computeGhostDelta`) side by side.
+
+## Web Audio variometer
+
+```ts
+import { createVarioAudio } from "@azohra/xc.replay/audio";
+
+const vario = createVarioAudio();
+vario.setEnabled(true);
+vario.update({ airborne: true, playing: true, speed: 1, varioMs: 2.4 });
+```
+
+`createVarioAudio` synthesizes climb beeps and sink tones directly in the Web
+Audio API with no external audio files and suspends when playback pauses or
+runs above `VARIO_AUDIO_MAX_SPEED`.

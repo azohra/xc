@@ -1,0 +1,120 @@
+---
+title: "@azohra/xc.airspace"
+description: OpenAir and GeoJSON parsing, 3D extruded airspace prisms, 0.5-degree spatial clearance indexing, HPAC/FAI flight compliance auditing, and filtered OpenAir export.
+---
+
+`@azohra/xc.airspace` parses OpenAir (`.air`/`.txt`) and aviation GeoJSON
+collections into typed `AirspaceZoneCollection` objects, builds 3D prism
+geometry, indexes polygons for fast point and segment clearance lookups, audits
+recorded tracks against airspace and competition rules, and exports filtered
+`.air` files. It has no DOM or WebGL dependencies and runs in Node 22+, Web
+Workers, and browsers.
+
+```sh
+pnpm add @azohra/xc.airspace
+```
+
+## Subpath exports
+
+| Import path | Contents |
+| --- | --- |
+| `@azohra/xc.airspace` | Full public barrel of airspace types, OpenAir parser/exporter, prism builders, spatial index, and compliance auditing. |
+| `@azohra/xc.airspace/openair` | `parseOpenAir`, `generateFilteredOpenAir`, `parseOpenAirCoord`, `formatOpenAirCoord`, and `parseOpenAirAltitudeM`. |
+| `@azohra/xc.airspace/prisms` | `normalizeAirspaceCollection`, `normalizeAirspaceFeature`, `mergeAirspaceCollections`, `filterAirspaceCollection`, `isAirspaceZoneActive`, `airspaceCategoryStyle`, `formatAirspaceBand`, `buildAirspace3dPrisms`, `buildClassBCeilingSheet`, `CLASS_B_CEILING_M`, and `CLASS_B_CEILING_FT`. |
+| `@azohra/xc.airspace/grid` | `createAirspaceIndex`, `createEmptyAirspaceIndex`, `isInsideCanada`, `isInsideDomesticCanada`, `pointBlocked`, and `DEFAULT_MAX_LEGAL_ALTITUDE_M`. |
+| `@azohra/xc.airspace/audit` | `auditTrackCompliance`, `auditAirspace`, `detectTowRelease`, `checkUsBorder`, `isInsideDomesticCanada`, and `inferDayModeForTrack`. |
+
+## Airspace categories (`class_e` vs `transponder_e`)
+
+Every normalized zone carries a typed `category`:
+
+- **Hard controlled and restricted zones**: `cyr`, `cyd`, `class_a_b`,
+  `class_c`, and `class_d`.
+- **Class E split**: `class_e` represents standard Class E airspace without a
+  transponder mandate and does not block VFR free flight. `transponder_e`
+  represents transponder-mandatory Class E (detected from
+  `transponderRequired: true` in GeoJSON or `TRSP` / `TSP RQ` / `transponder`
+  in OpenAir `AN` names). By default the spatial index treats `transponder_e`
+  as blocking (`avoidTransponderE: true`), and `auditAirspace` reports entries
+  separately under `transponderEIncursions`.
+- **Advisories and parks**: `cya_hazard`, `cya_soaring`, and `national_park`.
+
+## Parse OpenAir and query clearances
+
+`parseOpenAir` reads standard OpenAir directives (`AC`, `AN`, `AL`, `AH`, `DP`,
+`V X=`, `V D=`, `DC`, `DA`, `DB`) into a normalized `AirspaceZoneCollection`.
+Pass that collection to `createAirspaceIndex` to build a 0.5° spatial grid for
+point ceiling and leg-clearance queries:
+
+```ts
+import { createAirspaceIndex } from "@azohra/xc.airspace/grid";
+import { parseOpenAir } from "@azohra/xc.airspace/openair";
+
+const collection = parseOpenAir(openAirText);
+const index = createAirspaceIndex(collection);
+
+const ceiling = index.pointCeilingM(51.12, -114.22, { dayMode: "weekend" });
+const leg = index.segmentClearance(
+  { lat: 51.02, lon: -114.92 },
+  { lat: 51.11, lon: -114.12 },
+  2600,
+  { dayMode: "weekend" },
+);
+```
+
+## Build 3D prisms
+
+`buildAirspace3dPrisms` converts polygon and circle zones into extruded prism
+data with floor/ceiling bands, top and bottom outlines, and category colours
+ready for `@azohra/xc.replay` or another WebGL renderer. `buildClassBCeilingSheet`
+builds a reference sheet at the Canadian 12,500 ft (3,810 m) Class B ceiling:
+
+```ts
+import { buildAirspace3dPrisms, buildClassBCeilingSheet } from "@azohra/xc.airspace/prisms";
+
+const prisms = buildAirspace3dPrisms(collection, {
+  dayMode: "weekend",
+  maxFloorM: 3810,
+});
+
+const classBSheet = buildClassBCeilingSheet([-115.2, 50.8, -113.8, 51.4]);
+```
+
+## Audit flight tracks for compliance
+
+`auditAirspace` checks every fix in a `FlightTrackFile` against active zones
+using both GNSS and barometric altitudes, the Class B ceiling, the US border,
+and National Park launch/landing rules. `auditTrackCompliance` adds tow-release
+height detection (1,000 m AGL cap), HPAC/FAI 400 m closed-circuit closure
+verification, NOAA civil twilight landing margins, and IGC G-record status:
+
+```ts
+import { auditAirspace, auditTrackCompliance } from "@azohra/xc.airspace/audit";
+import { parseIgcToTrackFile } from "@azohra/xc.core/igc";
+import { extractXcRouteOverlay } from "@azohra/xc.core/scoring";
+
+const parsed = parseIgcToTrackFile(igcText, "flight-1");
+const xcOverlay = extractXcRouteOverlay("flight-1", igcText);
+
+const airspaceResult = auditAirspace(parsed.track, collection);
+const report = auditTrackCompliance(parsed.track, collection, {
+  hasGRecord: parsed.metadata.hasGRecord,
+  gRecordLineCount: parsed.metadata.gRecordLineCount,
+  xcOverlay,
+});
+```
+
+## Export filtered OpenAir files for instruments
+
+Filter a collection by weekday or weekend schedule, bounding box, and maximum
+floor altitude, then write clean `.air` text for XCTrack, Flymaster, or SeeYou:
+
+```ts
+import { generateFilteredOpenAir } from "@azohra/xc.airspace/openair";
+
+const airText = generateFilteredOpenAir(collection, {
+  dayMode: "weekend",
+  maxFloorM: 3810,
+  bounds: [-115.4, 50.6, -113.4, 51.6],
+});
+```

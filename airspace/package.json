@@ -1,0 +1,66 @@
+{
+  "name": "@azohra/xc.airspace",
+  "version": "0.1.0",
+  "description": "OpenAir parsing and filtered export, 3D extruded airspace volume geometry, fast spatial airspace clearance indexing, and HPAC/FAI flight compliance auditing for xc by Azohra.",
+  "keywords": [
+    "paragliding",
+    "free-flight",
+    "airspace",
+    "openair",
+    "dah",
+    "hpac",
+    "fai",
+    "aviation",
+    "compliance"
+  ],
+  "author": "Justin Watts",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azohra/xc.git",
+    "directory": "airspace"
+  },
+  "homepage": "https://xc.azohra.com",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./openair": {
+      "types": "./dist/openair.d.ts",
+      "default": "./dist/openair.js"
+    },
+    "./prisms": {
+      "types": "./dist/prisms.d.ts",
+      "default": "./dist/prisms.js"
+    },
+    "./audit": {
+      "types": "./dist/audit.d.ts",
+      "default": "./dist/audit.js"
+    },
+    "./grid": {
+      "types": "./dist/grid.d.ts",
+      "default": "./dist/grid.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@azohra/xc.core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "name": "@azohra/xc.core",
+  "version": "0.1.0",
+  "description": "Shared free-flight track contracts, IGC parsing, thermal and glide analysis, multi-pilot replay math, XContest scoring, instrument task export, and Zod schemas for xc by Azohra.",
+  "keywords": [
+    "paragliding",
+    "free-flight",
+    "cross-country",
+    "igc",
+    "xc",
+    "replay",
+    "xcontest",
+    "xctrack",
+    "seeyou"
+  ],
+  "author": "Justin Watts",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azohra/xc.git",
+    "directory": "core"
+  },
+  "homepage": "https://xc.azohra.com",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "./dist/ensure-global.js",
+    "./src/ensure-global.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./igc": {
+      "types": "./dist/igc-parse.d.ts",
+      "default": "./dist/igc-parse.js"
+    },
+    "./scoring": {
+      "types": "./dist/xc-route-solver.d.ts",
+      "default": "./dist/xc-route-solver.js"
+    },
+    "./instruments": {
+      "types": "./dist/export-instruments.d.ts",
+      "default": "./dist/export-instruments.js"
+    },
+    "./validation": {
+      "types": "./dist/validation.d.ts",
+      "default": "./dist/validation.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@azohra/meteo.core": "0.5.0",
+    "igc-parser": "2.0.0",
+    "igc-xc-score": "1.8.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

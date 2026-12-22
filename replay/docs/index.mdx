@@ -1,0 +1,77 @@
+---
+title: "@azohra/xc.replay"
+description: "Browser 3D paragliding flight replay engine built on MapLibre GL and deck.gl with full-resolution binary track rendering, procedural glider meshes, ghost racing, airspace prisms, and Web Audio variometer synthesis."
+---
+
+`@azohra/xc.replay` renders interactive 3D paragliding flight replays in the
+browser using MapLibre GL 3D terrain and interleaved deck.gl layers.
+
+```sh
+pnpm add @azohra/xc.replay maplibre-gl
+```
+
+## Entry points
+
+| Subpath | Contents |
+| --- | --- |
+| `@azohra/xc.replay` | Full public API barrel. |
+| `@azohra/xc.replay/scene` | `FlightReplayScene`, `createOpenStyleProvider`, `createMaptilerStyleProvider`, and style/terrain contracts. |
+| `@azohra/xc.replay/deck` | Lazy `loadDeck()`, `createFlightLighting`, `buildTrackData` (`BinaryTrackLines`), `lastRevealedVertex`, `pilotPoses`, `scalePoses`, and modular deck.gl layer builders. |
+| `@azohra/xc.replay/audio` | Web Audio variometer synthesizer (`createVarioAudio`, `varioToneFor`). |
+
+## Full-resolution binary track rendering
+
+`buildTrackData()` packs every consecutive fix pair into zero-copy typed
+buffers (`BinaryTrackLines`: `sourcePositions`, `targetPositions`, `colorsRgb`,
+and `endTimesMs`) with no track decimation. `buildReplayLayers()` and
+`buildGhostRaceLayers()` pass those buffers straight to deck.gl's `LineLayer`
+with `DataFilterExtension`, so 8–10 hour 1-second XC tracks keep every thermal
+circle intact while playback scrubs on the GPU. Only the ground-drop curtain
+and draped shadow ribbon are downsampled because terrain elevation queries are
+coarse.
+
+## Pluggable basemaps and terrain
+
+`FlightReplayScene` defaults to `createOpenStyleProvider()`, which uses AWS
+Elevation Tiles (Mapzen Terrarium DEM), Esri World Imagery and World Topo
+raster tiles, and OpenFreeMap vector styles so embeds run without API keys.
+Applications with MapTiler keys or regional LiDAR terrain tiles can pass
+`createMaptilerStyleProvider()` or a custom `ReplayStyleProvider`:
+
+```ts
+import {
+  FlightReplayScene,
+  createOpenStyleProvider,
+  type ReplaySceneState,
+} from "@azohra/xc.replay/scene";
+
+function mountReplay(container: HTMLDivElement, initialState: ReplaySceneState) {
+  return new FlightReplayScene({
+    container,
+    initialBounds: [-117.6, 49.1, -117.1, 49.5],
+    styleId: "satellite",
+    styleProvider: createOpenStyleProvider(),
+    initialReplay: initialState,
+    onStyleFailedChange: (failed) => {
+      if (failed) console.error("Map failed to initialize");
+    },
+  });
+}
+```
+
+## Web Audio variometer
+
+```ts
+import { createVarioAudio } from "@azohra/xc.replay/audio";
+
+const vario = createVarioAudio();
+vario.setEnabled(true);
+vario.update({ airborne: true, playing: true, speed: 1, varioMs: 2.4 });
+```
+
+## Visual limits
+
+3D terrain exaggeration (`relief: 1.5`), coarse DEM tiles, and airspace prisms
+rendered in `FlightReplayScene` are visualization aids for post-flight review.
+Always check logged GPS and barometric altitude channels alongside official
+charts before drawing conclusions about airspace clearance.

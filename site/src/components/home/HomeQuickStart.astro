@@ -1,0 +1,128 @@
+---
+import SectionHeader from "./SectionHeader.astro";
+---
+
+<section id="quickstart" class="home-code" aria-labelledby="home-code-title">
+  <div class="section-inner">
+    <SectionHeader
+      eyebrow="TypeScript"
+      title="Parse a flight log or mount a 3D replay"
+      titleId="home-code-title"
+      intro="Core and airspace have no DOM dependencies, so the same calls work in CLI scripts, Cloudflare Workers, and browsers. Replay mounts onto any container element."
+    />
+
+    <div class="code-grid">
+      <div class="code-panel">
+        <div class="code-panel__bar">
+          <span class="code-panel__title">IGC parse, XContest score &amp; airspace audit</span>
+          <span class="code-panel__pkg">@azohra/xc.core · @azohra/xc.airspace</span>
+        </div>
+        <pre><code>{`import { auditTrackCompliance, parseOpenAir } from "@azohra/xc.airspace";
+import { analyzeFlight, computeGlideStats } from "@azohra/xc.core";
+import { parseIgcToTrackFile } from "@azohra/xc.core/igc";
+import { solveXcRoutes } from "@azohra/xc.core/scoring";
+
+const parsed = parseIgcToTrackFile(igcText, "flight-1");
+const analysis = analyzeFlight(parsed.track);
+const stats = computeGlideStats(analysis, parsed.track);
+const routes = solveXcRoutes("flight-1", igcText);
+const airspace = parseOpenAir(openAirText);
+const report = auditTrackCompliance(parsed.track, airspace, {
+  xcOverlay: routes.best,
+});`}</code></pre>
+      </div>
+
+      <div class="code-panel">
+        <div class="code-panel__bar">
+          <span class="code-panel__title">Mount a 3D replay with open tiles</span>
+          <span class="code-panel__pkg">@azohra/xc.replay/scene</span>
+        </div>
+        <pre><code>{`import { createReplay, createReplayClock } from "@azohra/xc.core";
+import { FlightReplayScene, createOpenStyleProvider } from "@azohra/xc.replay/scene";
+
+const replay = createReplay([{ summary: parsed.summary, file: parsed.track }]);
+const clock = createReplayClock({ startMs: replay.startMs, endMs: replay.endMs });
+
+const scene = new FlightReplayScene({
+  container,
+  initialBounds: replay.bounds(),
+  styleProvider: createOpenStyleProvider(), // Esri / OpenFreeMap + Terrarium DEM
+  initialReplay: {
+    activeBounds: replay.bounds(),
+    activeFlightId: parsed.summary.id,
+    analyses: new Map([[parsed.summary.id, analysis]]),
+    cameraMode: "orbit",
+    cameraResetToken: 0,
+    clock,
+    colorFor: () => "#0f7490",
+    followId: parsed.summary.id,
+    onFollowPilot: () => {},
+    onSeek: (tMs) => clock.seek(tMs),
+    replay,
+  },
+});`}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-code {
+    padding-block: clamp(2.5rem, 4.5vw, 4rem);
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .code-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .code-panel {
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .code-panel__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.8rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--term-border);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .code-panel__title {
+    font: 600 0.8rem/1.2 var(--sans);
+    color: var(--term-ink);
+  }
+
+  .code-panel__pkg {
+    font: 500 0.74rem/1.2 var(--mono);
+    color: var(--term-key);
+  }
+
+  .code-panel pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    color: var(--term-ink);
+    font: 400 0.8rem/1.6 var(--mono);
+  }
+
+  .code-panel code {
+    font-family: inherit;
+  }
+
+  @media (max-width: 52rem) {
+    .code-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

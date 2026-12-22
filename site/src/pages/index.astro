@@ -1,0 +1,32 @@
+---
+import HomeArchitecture from "../components/home/HomeArchitecture.astro";
+import HomeClosing from "../components/home/HomeClosing.astro";
+import HomeHero from "../components/home/HomeHero.astro";
+import HomePackages from "../components/home/HomePackages.astro";
+import HomeQuickStart from "../components/home/HomeQuickStart.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="xc by Azohra — open cross-country tools for free flight"
+  description="Three TypeScript packages for reading IGC flight logs, checking 3D airspace, and replaying flights on MapLibre GL and deck.gl."
+  hideFooter
+>
+  <main id="main-content" class="home-main">
+    <HomeHero />
+    <HomePackages />
+    <HomeArchitecture />
+    <HomeQuickStart />
+    <HomeClosing />
+  </main>
+</Base>
+
+<style>
+  .home-main {
+    overflow: clip;
+  }
+
+  .home-main :global(section[id]) {
+    scroll-margin-top: 5rem;
+  }
+</style>

@@ -1,0 +1,30 @@
+{
+  "name": "xc-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The xc by Azohra platform's workspace shell: orchestration for the three published packages - @azohra/xc.core, @azohra/xc.airspace, and @azohra/xc.replay - and the site.",
+  "author": "Justin Watts",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azohra/xc.git"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@azohra/xc.airspace": "workspace:*",
+    "@azohra/xc.core": "workspace:*",
+    "@azohra/xc.replay": "workspace:*",
+    "@types/node": "^22.20.5",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.89.0",
+    "tsdown": "^0.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "packageManager": "pnpm@12.1.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "homepage": "https://xc.azohra.com"
+}

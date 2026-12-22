@@ -1,0 +1,284 @@
+---
+import SectionHeader from "./SectionHeader.astro";
+---
+
+<section id="architecture" class="home-path" aria-labelledby="home-arch-title">
+  <div class="section-inner">
+    <SectionHeader
+      eyebrow="Pipeline"
+      title="From flight files and OpenAir to 3D replay"
+      titleId="home-arch-title"
+      intro="Flight logs and airspace files pass through core and airspace into 3D replay, and sit cleanly beside @azohra/meteo.briefing forecast charts on a club or pilot site."
+    />
+
+    <div
+      class="home-path__scroll"
+      role="region"
+      tabindex="0"
+      aria-label="Scrollable diagram showing how IGC logs and OpenAir airspace move through xc.core, xc.airspace, and xc.replay alongside meteo.briefing"
+    >
+      <svg viewBox="0 0 920 264" role="img" aria-labelledby="xc-arch-title xc-arch-desc">
+        <title id="xc-arch-title">xc by Azohra data flow</title>
+        <desc id="xc-arch-desc">
+          Stage 1: IGC flight logs and OpenAir or GeoJSON airspace files enter the pipeline. Stage
+          2: @azohra/xc.core parses tracks, analyzes thermals and glides, scores XContest routes,
+          and exports XCTrack or SeeYou task files; @azohra/xc.airspace parses OpenAir, indexes
+          clearances, builds 3D prisms, and audits track compliance. Stage 3: @azohra/xc.replay
+          renders 3D tracks, gliders, and airspace prisms on MapLibre GL and deck.gl, pairing
+          optionally with @azohra/meteo.briefing Meteograms.
+        </desc>
+
+        <defs>
+          <marker
+            id="xc-arrow"
+            viewBox="0 0 10 10"
+            refX="8.5"
+            refY="5"
+            markerWidth="6.5"
+            markerHeight="6.5"
+            orient="auto"
+          >
+            <path d="M0 0 L10 5 L0 10 Z" class="hp-arrow"></path>
+          </marker>
+        </defs>
+
+        <!-- Stage headings -->
+        <text x="20" y="22" class="hp-stage">
+          1. Inputs
+        </text>
+        <text x="310" y="22" class="hp-stage">
+          2. Analysis &amp; airspace
+        </text>
+        <text x="650" y="22" class="hp-stage">
+          3. Browser replay
+        </text>
+
+        <!-- Stage 1 -->
+        <rect x="20" y="36" width="240" height="92" rx="6" class="hp-card" />
+        <text x="34" y="60" class="hp-name">
+          IGC flight logs
+        </text>
+        <text x="34" y="79" class="hp-sub hp-mono">
+          .igc · .xctsk · .cup
+        </text>
+        <text x="34" y="99" class="hp-note">
+          XCTrack, SeeYou, Flymaster,
+        </text>
+        <text x="34" y="114" class="hp-note">
+          Syride, Skytraxx, Oudie
+        </text>
+
+        <rect x="20" y="148" width="240" height="92" rx="6" class="hp-card" />
+        <text x="34" y="172" class="hp-name">
+          Airspace files
+        </text>
+        <text x="34" y="191" class="hp-sub hp-mono">
+          OpenAir (.air) · GeoJSON
+        </text>
+        <text x="34" y="211" class="hp-note">
+          Class B/C/D/E, CYR/CYD,
+        </text>
+        <text x="34" y="226" class="hp-note">
+          CYA advisories, National Parks
+        </text>
+
+        <!-- Arrows 1 -> 2 -->
+        <path d="M260 82 H308" class="hp-flow" marker-end="url(#xc-arrow)" />
+        <path d="M260 194 H308" class="hp-flow" marker-end="url(#xc-arrow)" />
+
+        <!-- Stage 2 -->
+        <rect x="310" y="36" width="280" height="92" rx="6" class="hp-card hp-card-data" />
+        <text x="326" y="60" class="hp-name">
+          @azohra/xc.core
+        </text>
+        <text x="326" y="79" class="hp-sub hp-mono">
+          FlightTrackFile v2 · Zod v4
+        </text>
+        <text x="326" y="99" class="hp-note">
+          IGC parse, thermals, drift wind,
+        </text>
+        <text x="326" y="114" class="hp-note">
+          XContest score, .xctsk / .cup export
+        </text>
+
+        <rect x="310" y="148" width="280" height="92" rx="6" class="hp-card hp-card-data" />
+        <text x="326" y="172" class="hp-name">
+          @azohra/xc.airspace
+        </text>
+        <text x="326" y="191" class="hp-sub hp-mono">
+          Prisms · 0.5° index · Audit
+        </text>
+        <text x="326" y="211" class="hp-note">
+          Clearance queries, compliance checks,
+        </text>
+        <text x="326" y="226" class="hp-note">
+          filtered OpenAir export
+        </text>
+
+        <!-- Cross-feed: core track -> airspace audit -->
+        <path d="M450 128 V146" class="hp-flow hp-flow--quiet" marker-end="url(#xc-arrow)" />
+
+        <!-- Arrows 2 -> 3 -->
+        <path d="M590 82 H620 V112 H648" class="hp-flow" marker-end="url(#xc-arrow)" />
+        <path d="M590 194 H620 V164 H648" class="hp-flow" marker-end="url(#xc-arrow)" />
+
+        <!-- Stage 3 -->
+        <rect x="650" y="48" width="250" height="178" rx="6" class="hp-card hp-card-page" />
+        <text x="666" y="76" class="hp-name">
+          @azohra/xc.replay
+        </text>
+        <text x="666" y="96" class="hp-sub hp-mono">
+          MapLibre GL + deck.gl
+        </text>
+        <text x="666" y="122" class="hp-out hp-mono">
+          ▸ 3D gliders &amp; full-res tracks
+        </text>
+        <text x="666" y="142" class="hp-out hp-mono">
+          ▸ Airspace prisms &amp; cameras
+        </text>
+        <text x="666" y="162" class="hp-out hp-mono">
+          ▸ Web Audio variometer
+        </text>
+        <line x1="666" y1="178" x2="884" y2="178" class="hp-divider" />
+        <text x="666" y="197" class="hp-note">
+          Pairs on club sites with
+        </text>
+        <text x="666" y="213" class="hp-sub hp-mono">
+          @azohra/meteo.briefing
+        </text>
+      </svg>
+    </div>
+
+    <p class="home-path__scroll-cue" aria-hidden="true">
+      Scroll sideways to view all three stages.
+    </p>
+
+    <div class="home-path__footnotes">
+      <a href="/docs/with-meteo/">Pairing with meteo</a>
+      <a href="/playground/">Open the playground</a>
+      <a href="/docs/">Read the documentation</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-path {
+    padding-block: clamp(2.5rem, 4.5vw, 4rem);
+  }
+
+  .home-path__scroll {
+    overflow-x: auto;
+    padding: clamp(1rem, 2.5vw, 1.8rem);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .home-path__scroll svg {
+    display: block;
+    width: 100%;
+    min-width: 50rem;
+    height: auto;
+  }
+
+  .home-path__scroll svg text {
+    font-family: var(--sans);
+  }
+
+  .home-path__scroll svg text.hp-mono {
+    font-family: var(--mono);
+  }
+
+  .hp-stage {
+    fill: var(--accent);
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+
+  .hp-card {
+    fill: var(--surface-raised);
+    stroke: var(--rule-strong);
+  }
+
+  .hp-card-data {
+    stroke: var(--accent);
+    stroke-width: 1.3;
+  }
+
+  .hp-card-page {
+    fill: var(--surface-accent);
+    stroke: var(--rule-strong);
+    stroke-width: 1.3;
+  }
+
+  .hp-name {
+    fill: var(--ink);
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .hp-sub {
+    fill: var(--accent);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .hp-note {
+    fill: var(--ink-mute);
+    font-size: 10.5px;
+  }
+
+  .hp-out {
+    fill: var(--ink);
+    font-size: 10.8px;
+    font-weight: 600;
+  }
+
+  .hp-divider {
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .hp-flow {
+    stroke: var(--ink-soft);
+    stroke-width: 1.6;
+    fill: none;
+  }
+
+  .hp-flow--quiet {
+    stroke: var(--ink-mute);
+    stroke-dasharray: 4 3;
+  }
+
+  .hp-arrow {
+    fill: var(--ink-soft);
+  }
+
+  .home-path__scroll-cue {
+    display: none;
+    margin: 0.5rem 0 0;
+    color: var(--ink-mute);
+    font: 0.82rem/1.4 var(--sans);
+  }
+
+  @media (max-width: 52rem) {
+    .home-path__scroll-cue {
+      display: block;
+    }
+  }
+
+  .home-path__footnotes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.6rem 1.4rem;
+    margin-block-start: 1.1rem;
+  }
+
+  .home-path__footnotes a {
+    color: var(--accent);
+    font: 600 0.92rem/1.4 var(--sans);
+  }
+</style>

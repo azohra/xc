@@ -1,0 +1,66 @@
+---
+title: Overview & quick start
+description: Where to start with xc by Azohra, what each package handles, and how IGC logs, 3D airspace, and browser replay fit together.
+---
+
+**xc by Azohra** is three TypeScript packages for free-flight cross-country
+software: reading and scoring IGC logs, parsing and auditing 3D airspace, and
+replaying flights in the browser on MapLibre GL and deck.gl.
+
+`@azohra/xc.core` and `@azohra/xc.airspace` have no DOM or WebGL dependencies
+and run in Node 22+, Web Workers, and browsers. `@azohra/xc.replay` runs in the
+browser.
+
+## Package map
+
+| Package | Runtime | What it handles |
+| --- | --- | --- |
+| [`@azohra/xc.core`](/docs/core/) | Node · Worker · Browser | `FlightTrackFile` v2 types, IGC parsing (`@azohra/xc.core/igc`), thermal, glide, and drift-wind analysis, XContest route scoring (`@azohra/xc.core/scoring`), `.xctsk` and `.cup` task export (`@azohra/xc.core/instruments`), replay state/clock math, and Zod v4 validation (`@azohra/xc.core/validation`). |
+| [`@azohra/xc.airspace`](/docs/airspace/) | Node · Worker · Browser | OpenAir (`.air`/`.txt`) and GeoJSON parsing, 3D airspace prism geometry, 0.5° spatial clearance indexing, HPAC/FAI flight compliance auditing, and filtered OpenAir export. |
+| [`@azohra/xc.replay`](/docs/replay/) | Browser | MapLibre GL + deck.gl 3D replay controller (`FlightReplayScene`), full-resolution binary tracks, banking glider meshes, airspace prisms, tracking cameras, keyless Esri and OpenFreeMap defaults, and Web Audio variometer tones. |
+
+## Install
+
+Install the packages your application uses:
+
+```sh
+pnpm add @azohra/xc.core                # IGC parsing, analysis, XContest scoring, .xctsk/.cup export
+pnpm add @azohra/xc.airspace            # OpenAir & GeoJSON parsing, 3D prisms, spatial index, audit
+pnpm add @azohra/xc.replay maplibre-gl  # Browser 3D flight replay & Web Audio variometer
+```
+
+## Quick start: parse, score, and audit an IGC file
+
+```ts
+import { auditTrackCompliance, parseOpenAir } from "@azohra/xc.airspace";
+import { analyzeFlight, computeGlideStats } from "@azohra/xc.core";
+import { parseIgcToTrackFile } from "@azohra/xc.core/igc";
+import { solveXcRoutes } from "@azohra/xc.core/scoring";
+
+const parsed = parseIgcToTrackFile(igcText, "flight-1");
+const analysis = analyzeFlight(parsed.track);
+const stats = computeGlideStats(analysis, parsed.track);
+const routes = solveXcRoutes("flight-1", igcText);
+
+const airspace = parseOpenAir(openAirText);
+const compliance = auditTrackCompliance(parsed.track, airspace, {
+  hasGRecord: parsed.metadata.hasGRecord,
+  gRecordLineCount: parsed.metadata.gRecordLineCount,
+  xcOverlay: routes.best,
+});
+```
+
+## Try it in the browser
+
+Drop any `.igc` file into the [playground](/playground/) to inspect its
+barogram, detected thermals, XContest score, airspace compliance report,
+downloadable `.xctsk`/`.cup`/`.air` files, and interactive 3D replay. Files
+stay local to your browser.
+
+## Pairing with meteo
+
+`xc by Azohra` is a sibling project to
+[meteo by Azohra](https://meteo.azohra.com). Both share `@azohra/meteo.core`
+units and wind-direction conventions, so club and pilot sites can display
+`@azohra/meteo.briefing` forecast Meteograms beside `@azohra/xc.*` flight
+debriefs and airspace files. See [Pairing with meteo](/docs/with-meteo/).

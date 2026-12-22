@@ -1,0 +1,74 @@
+---
+title: Pairing with meteo
+description: How club and pilot sites combine @azohra/xc.* flight logs, airspace checks, and 3D replay with @azohra/meteo.briefing forecast charts.
+---
+
+`xc by Azohra` and [meteo by Azohra](https://meteo.azohra.com) are separate
+platforms built for the same flying communities. Both depend on
+`@azohra/meteo.core` for units (`msToKmh`, `degreesToRadians`,
+`radiansToDegrees`, `normalizeDegrees`) and wind-from-direction bearings.
+
+That means wind measured from circling drift in `@azohra/xc.core`
+(`climb.wind.fromDeg`) uses the exact same meteorological convention as wind
+barbs and profiles in `@azohra/meteo.briefing`.
+
+## Two places they meet on a club site
+
+1. **Before a flying day (briefing page).** Publish the launch forecast with
+   `@azohra/meteo.forecast` and render its Meteogram with
+   `@azohra/meteo.briefing`, then put downloadable `.xctsk` / `.cup` club tasks
+   (`@azohra/xc.core/instruments`) and the day's weekday or weekend OpenAir
+   file (`@azohra/xc.airspace/openair`) on the same page.
+2. **After a flying day (debrief page).** Pair the published Meteogram for the
+   flight date beside the pilot's parsed IGC barogram, detected thermal climbs,
+   airspace compliance audit, and 3D replay (`@azohra/xc.replay`). Pilots can
+   check forecast cloudbase, boundary-layer depth, and winds aloft directly
+   against what their climbs actually delivered.
+
+## Rendering a forecast Meteogram beside a flight debrief
+
+```ts
+import { parseSiteForecastJson } from "@azohra/meteo.briefing/contract";
+import { buildMeteogramScene, renderMeteogramSvg } from "@azohra/meteo.briefing/meteogram";
+import { auditTrackCompliance, parseOpenAir } from "@azohra/xc.airspace";
+import { analyzeFlight, computeGlideStats } from "@azohra/xc.core";
+import { parseIgcToTrackFile } from "@azohra/xc.core/igc";
+import { extractXcRouteOverlay } from "@azohra/xc.core/scoring";
+
+// 1. Parse and audit the pilot's recorded flight
+const parsed = parseIgcToTrackFile(igcText, "flight-1");
+const analysis = analyzeFlight(parsed.track);
+const stats = computeGlideStats(analysis, parsed.track);
+const xcOverlay = extractXcRouteOverlay("flight-1", igcText);
+const compliance = auditTrackCompliance(parsed.track, parseOpenAir(openAirText), {
+  hasGRecord: parsed.metadata.hasGRecord,
+  gRecordLineCount: parsed.metadata.gRecordLineCount,
+  xcOverlay,
+});
+
+// 2. Render the matching day's published Meteogram from your meteo host
+const forecast = parseSiteForecastJson(forecastJsonText);
+const meteogramSvg = forecast
+  ? renderMeteogramSvg(
+      buildMeteogramScene(forecast, {
+        timeZone: "America/Edmonton",
+        hours: {
+          timeZone: "America/Edmonton",
+          dateKey: parsed.metadata.date ?? "2026-07-12",
+        },
+        widthPx: 720,
+      }),
+    )
+  : null;
+```
+
+## Responsibilities stay separate
+
+- **meteo** reads numerical weather models, validates forecast documents, and
+  draws forecast and live-station charts.
+- **xc** reads recorded flight logs, checks airspace and competition rules,
+  writes instrument files, and replays tracks in 3D.
+
+Neither platform decides whether a day is safe to fly or whether an airspace
+clearance applies in real time; pilots and club operators remain responsible
+for current NOTAMs, official aviation charts, and launch decisions.

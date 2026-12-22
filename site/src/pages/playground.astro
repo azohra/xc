@@ -1,0 +1,342 @@
+---
+import Base from "../layouts/Base.astro";
+import "maplibre-gl/dist/maplibre-gl.css";
+import "../components/playground/playground.css";
+---
+
+<Base
+  title="Playground — IGC inspector & 3D replay — xc by Azohra"
+  description="Drop any .igc flight log to inspect its barogram, thermals, XContest score, and airspace compliance, export .xctsk, .cup, and .air files, and replay the flight in 3D."
+  activeNav="playground"
+>
+  <main id="main-content" class="pg-main">
+    <header class="pg-hero" aria-labelledby="pg-title">
+      <div class="pg-hero-inner pg-measure">
+        <div class="pg-hero-title">
+          <h1 id="pg-title">Playground</h1>
+          <p class="pg-lede">
+            Runs <code>@azohra/xc.core</code>, <code>@azohra/xc.airspace</code>, and{" "}
+            <code>@azohra/xc.replay</code> locally in your browser.
+          </p>
+        </div>
+
+        <div class="pg-tabs" role="tablist" aria-label="Playground views">
+          <button
+            type="button"
+            role="tab"
+            id="pg-tab-igc"
+            aria-selected="true"
+            aria-controls="pg-panel-igc"
+            data-pg-tab="igc"
+          >
+            IGC &amp; airspace
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="pg-tab-replay"
+            aria-selected="false"
+            aria-controls="pg-panel-replay"
+            data-pg-tab="replay"
+          >
+            3D replay
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB 1: IGC & Airspace Inspector -->
+    <section
+      id="pg-panel-igc"
+      class="pg-panel-section"
+      role="tabpanel"
+      aria-labelledby="pg-tab-igc"
+      data-pg-panel="igc"
+    >
+      <div class="pg-measure pg-split">
+        <aside class="pg-stack" aria-label="IGC flight input, exports, and compliance">
+          <div class="pg-card">
+            <div class="pg-card__head">
+              <h2>Flight log (.igc)</h2>
+              <span class="pg-card__meta">Local only</span>
+            </div>
+
+            <div id="igc-dropzone" class="pg-dropzone">
+              <p class="pg-dropzone__title">Drop any .igc file here</p>
+              <p class="pg-dropzone__hint">
+                Files stay in your browser. Decoded with <code>parseIgcToTrackFile</code>.
+              </p>
+              <div class="pg-btn-row">
+                <label class="pg-btn" for="igc-file-input">
+                  Choose .igc file
+                </label>
+                <input
+                  id="igc-file-input"
+                  class="pg-sr-only"
+                  type="file"
+                  accept=".igc,.IGC,text/plain"
+                />
+                <button type="button" id="igc-load-sample" class="pg-btn pg-btn--quiet">
+                  Load sample flight
+                </button>
+              </div>
+            </div>
+
+            <p id="igc-status" class="pg-status pg-status--spaced" role="status" aria-live="polite">
+              Loading sample flight...
+            </p>
+
+            <div class="pg-exports">
+              <span class="pg-exports__label">Instrument exports</span>
+              <div class="pg-btn-row pg-btn-row--start">
+                <button type="button" id="igc-dl-xctsk" class="pg-btn pg-btn--quiet pg-btn--sm">
+                  Download .xctsk
+                </button>
+                <button type="button" id="igc-dl-cup" class="pg-btn pg-btn--quiet pg-btn--sm">
+                  Download .cup
+                </button>
+                <button type="button" id="igc-dl-air" class="pg-btn pg-btn--quiet pg-btn--sm">
+                  Download .air
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pg-card">
+            <div class="pg-card__head">
+              <h3>Flight metadata</h3>
+              <span id="igc-airspace-badge" class="pg-badge pg-badge--good">
+                Checking...
+              </span>
+            </div>
+            <dl id="igc-meta-list" class="pg-meta-grid"></dl>
+          </div>
+
+          <div class="pg-card">
+            <div class="pg-card__head">
+              <h3>Airspace compliance</h3>
+              <span class="pg-card__meta">Sample corridor OpenAir</span>
+            </div>
+            <div id="igc-airspace-summary" class="pg-compliance-list"></div>
+          </div>
+        </aside>
+
+        <div class="pg-stack">
+          <div id="igc-metrics" class="pg-metrics" aria-label="Flight statistics"></div>
+
+          <div class="pg-card">
+            <div class="pg-card__head">
+              <h3>Altitude barogram</h3>
+              <span class="pg-card__meta">Emerald = climb · Amber→Violet = ground L/D</span>
+            </div>
+            <div id="igc-barogram" class="pg-svg-frame pg-svg-frame--barogram"></div>
+          </div>
+
+          <div class="pg-card">
+            <div class="pg-card__head">
+              <h3>Ground track, airspace &amp; XContest route</h3>
+              <span id="igc-route-meta" class="pg-card__meta"></span>
+            </div>
+            <div id="igc-trackmap" class="pg-svg-frame pg-svg-frame--map"></div>
+          </div>
+
+          <div class="pg-card">
+            <div class="pg-card__head">
+              <h3>Detected thermals</h3>
+              <span id="igc-thermals-meta" class="pg-card__meta"></span>
+            </div>
+            <div class="pg-table-scroll pg-table-scroll--thermals">
+              <table class="pg-table" aria-label="Detected thermals">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Base</th>
+                    <th>Top</th>
+                    <th>Gain</th>
+                    <th>Avg climb</th>
+                    <th>Drift wind</th>
+                  </tr>
+                </thead>
+                <tbody id="igc-thermals-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3D Replay (@azohra/xc.replay) -->
+    <section
+      id="pg-panel-replay"
+      class="pg-panel-section"
+      role="tabpanel"
+      aria-labelledby="pg-tab-replay"
+      data-pg-panel="replay"
+      hidden
+    >
+      <div class="pg-measure">
+        <div class="pg-card pg-replay-card">
+          <div class="pg-card__head">
+            <h2 id="replay-flight-label">3D replay</h2>
+            <span class="pg-card__meta">
+              MapLibre GL + deck.gl · Open tiles &amp; Terrarium DEM
+            </span>
+          </div>
+
+          <div class="pg-replay-toolbar">
+            <div class="pg-toolbar-group">
+              <span class="pg-toolbar-label">Camera</span>
+              <div class="pg-chip-row" role="group" aria-label="Camera mode">
+                <button type="button" class="pg-chip" data-replay-camera="free" aria-pressed="true">
+                  Free
+                </button>
+                <button
+                  type="button"
+                  class="pg-chip"
+                  data-replay-camera="orbit"
+                  aria-pressed="false"
+                >
+                  Orbit
+                </button>
+                <button
+                  type="button"
+                  class="pg-chip"
+                  data-replay-camera="chase"
+                  aria-pressed="false"
+                >
+                  Chase
+                </button>
+                <button type="button" class="pg-chip" data-replay-camera="top" aria-pressed="false">
+                  Top
+                </button>
+              </div>
+            </div>
+
+            <div class="pg-toolbar-group">
+              <span class="pg-toolbar-label">Basemap</span>
+              <div class="pg-chip-row" role="group" aria-label="Basemap style">
+                <button
+                  type="button"
+                  class="pg-chip"
+                  data-replay-style="satellite"
+                  aria-pressed="true"
+                >
+                  Satellite
+                </button>
+                <button
+                  type="button"
+                  class="pg-chip"
+                  data-replay-style="terrain"
+                  aria-pressed="false"
+                >
+                  Terrain
+                </button>
+                <button
+                  type="button"
+                  class="pg-chip"
+                  data-replay-style="streets"
+                  aria-pressed="false"
+                >
+                  Streets
+                </button>
+              </div>
+            </div>
+
+            <div class="pg-toolbar-group pg-toolbar-group--end">
+              <button type="button" id="replay-airspace-toggle" class="pg-chip" aria-pressed="true">
+                3D airspace
+              </button>
+              <button type="button" id="replay-fit-btn" class="pg-chip">
+                Fit track
+              </button>
+            </div>
+          </div>
+
+          <div class="pg-replay-stage">
+            <div
+              id="replay-canvas"
+              class="pg-replay-canvas"
+              aria-label="3D flight replay map"
+            ></div>
+
+            <div id="replay-hud" class="pg-replay-hud" aria-live="off">
+              <div class="pg-replay-hud__item">
+                <span class="pg-replay-hud__label">Alt</span>
+                <span id="replay-hud-alt" class="pg-replay-hud__value">
+                  —
+                </span>
+              </div>
+              <div class="pg-replay-hud__item">
+                <span class="pg-replay-hud__label">Vario</span>
+                <span id="replay-hud-vario" class="pg-replay-hud__value">
+                  —
+                </span>
+              </div>
+              <div class="pg-replay-hud__item">
+                <span class="pg-replay-hud__label">Speed</span>
+                <span id="replay-hud-speed" class="pg-replay-hud__value">
+                  —
+                </span>
+              </div>
+            </div>
+
+            <div id="replay-hover-airspace" class="pg-replay-airspace-pill" hidden></div>
+
+            <div id="replay-fallback" class="pg-replay-fallback" hidden>
+              <p class="pg-replay-fallback__title">
+                3D replay is unavailable in this browser session
+              </p>
+              <p id="replay-fallback-reason" class="pg-replay-fallback__body">
+                WebGL2 or network access to map and elevation tiles is required to render the 3D
+                scene.
+              </p>
+              <button type="button" id="replay-back-to-igc" class="pg-btn pg-btn--quiet">
+                Return to IGC &amp; airspace view
+              </button>
+            </div>
+          </div>
+
+          <div class="pg-replay-dock">
+            <button type="button" id="replay-play-btn" class="pg-btn pg-replay-play">
+              Play
+            </button>
+
+            <div class="pg-chip-row" role="group" aria-label="Playback speed">
+              <button type="button" class="pg-chip" data-replay-speed="1" aria-pressed="false">
+                1×
+              </button>
+              <button type="button" class="pg-chip" data-replay-speed="10" aria-pressed="true">
+                10×
+              </button>
+              <button type="button" class="pg-chip" data-replay-speed="30" aria-pressed="false">
+                30×
+              </button>
+            </div>
+
+            <div class="pg-replay-scrub">
+              <input
+                id="replay-scrubber"
+                class="pg-range"
+                type="range"
+                min="0"
+                max="1000"
+                step="1"
+                value="0"
+                aria-label="Flight timeline position"
+              />
+              <output id="replay-time-out" class="pg-replay-time" for="replay-scrubber">
+                0m / 0m
+              </output>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import { initPlayground } from "../lib/playground-client";
+
+    initPlayground();
+  </script>
+</Base>

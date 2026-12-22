@@ -1,0 +1,44 @@
+# site tasks. The documentation site and interactive playground build against
+# the three workspace packages they import.
+
+[tasks.build]
+description = "Build the static site"
+depends = ["//core:build", "//airspace:build", "//replay:build"]
+run = "pnpm exec astro build"
+sources = [
+  "src/**",
+  "public/**",
+  "astro.config.mjs",
+  "tsconfig.json",
+  "package.json",
+  "../pnpm-lock.yaml",
+  "../core/dist/**",
+  "../airspace/dist/**",
+  "../replay/dist/**",
+]
+outputs = ["dist/**"]
+
+# The site holds TypeScript 6 while the packages run 7: astro check reads the
+# compiler API through @astrojs/check, which peers on 5 or 6 and has no release
+# that runs against 7.
+[tasks.typecheck]
+description = "astro check against the built site's generated types"
+depends = ["build"]
+run = "pnpm exec astro check"
+outputs = []
+cache = { enabled = true }
+sources = [
+  "src/**",
+  "public/**",
+  "astro.config.mjs",
+  "tsconfig.json",
+  "package.json",
+  "../pnpm-lock.yaml",
+  "../core/dist/**",
+  "../airspace/dist/**",
+  "../replay/dist/**",
+]
+
+[tasks.check]
+description = "Site green: build + astro check"
+depends = ["build", "typecheck"]

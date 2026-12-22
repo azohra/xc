@@ -1,0 +1,183 @@
+# mise is the command surface for this repo: `mise tasks` lists the root
+# verbs, `mise tasks --all` every package's.
+#
+# This is a mise MONOREPO ROOT: each package (core/, airspace/, replay/)
+# and the site (site/) carries its own mise.toml with its
+# build/typecheck/test/check tasks, addressed as //core:build, //site:check,
+# etc. — `cd core && mise run check` resolves the package's own check. Root
+# tasks are the aggregates and the workspace shell's own gates.
+#
+#   mise run build           — build every package dist
+#   mise run check           — the definition of green: every gate, one verb
+#   mise run dev             — the site dev server
+#   mise run deploy          — build and deploy xc.azohra.com from origin/main
+#   mise run release:prepare — prepare versions for a release PR
+#   mise run release         — publish merged package versions (Release workflow only)
+
+min_version = { soft = "2026.8.12" }
+monorepo_root = true
+
+# Repository secrets never appear in task output.
+redactions = ["CLOUDFLARE_API_TOKEN", "GH_TOKEN", "BOSUN_PRIVATE_KEY"]
+
+[monorepo]
+config_roots = ["core", "airspace", "replay", "site"]
+
+[settings]
+# Required for task result caching. NOTE the sharp edge: [settings] are
+# invocation-global — this also enables experimental features for global
+# tool resolution while running inside this repo.
+experimental = true
+idiomatic_version_file_enable_tools = ["pnpm"]
+# The check DAG fans out across three package checks, the site check, and
+# workspace lint; tasks are subprocess-bound, not mise-bound.
+jobs = 8
+
+[tools]
+actionlint = "1.7.12"
+node = "24"
+gh = "2.100.0"
+
+[env]
+_.path = ["./node_modules/.bin"]
+
+# --- templates: the shared task shapes packages extend -----------------------
+#
+# Extenders with workspace dependencies restate `sources` in full (sources
+# override wholesale) and add the dependency dists — a dependency's rebuild
+# must invalidate this package's results. Checks declare outputs = [] with
+# cache: a green result is stored content-addressed, so an unchanged
+# package's gate is a cache hit, not a rerun.
+
+[task_templates."pkg:build"]
+description = "Build this package's dist with tsdown"
+run = "pnpm exec tsdown"
+sources = ["src/**", "tsdown.config.ts", "package.json", "../pnpm-lock.yaml"]
+outputs = ["dist/**"]
+
+[task_templates."pkg:typecheck"]
+description = "Typecheck"
+depends = ["build"]
+run = "pnpm exec tsc -p tsconfig.json --noEmit"
+outputs = []
+cache = { enabled = true }
+
+[task_templates."pkg:tests"]
+description = "Test suite (cached green result)"
+depends = ["build"]
+run = "pnpm exec vitest run"
+outputs = []
+cache = { enabled = true }
+
+[task_templates."pkg:test"]
+description = "vitest with filters passing through (e.g. src/igc.test.ts)"
+depends = ["build"]
+run = "pnpm exec vitest run"
+
+# --- dependencies and build --------------------------------------------------
+
+[deps.pnpm]
+auto = true
+run = "pnpm install --frozen-lockfile"
+
+[tasks.build]
+description = "Build every package dist (skips when fresh)"
+depends = ["//core:build", "//airspace:build", "//replay:build"]
+
+# --- the shell's own gates ---------------------------------------------------
+
+[tasks.lint]
+description = "Format and lint gate (source readers; no build needed)"
+run = "oxfmt --check . && oxlint . && actionlint"
+sources = [
+  "*.ts",
+  "*.mjs",
+  "mise.toml",
+  "*/mise.toml",
+  ".github/**",
+  ".oxlintrc.json",
+  ".prettierignore",
+  "core/src/**",
+  "core/test/**",
+  "airspace/src/**",
+  "airspace/test/**",
+  "replay/src/**",
+  "replay/test/**",
+  "*/tsdown.config.ts",
+  "*/vitest.config.ts",
+  "internal/**",
+  "site/src/**",
+  "site/*.ts",
+  "site/*.mjs",
+  "pnpm-lock.yaml",
+]
+outputs = []
+cache = { enabled = true }
+
+[tasks.typecheck]
+description = "Typecheck every package and the site"
+depends = ["//core:typecheck", "//airspace:typecheck", "//replay:typecheck", "//site:typecheck"]
+
+[tasks.test]
+description = "Run every package test suite"
+depends = ["//core:tests", "//airspace:tests", "//replay:tests"]
+
+# --- aggregates --------------------------------------------------------------
+
+[tasks."check:tasks"]
+description = "Every task definition is valid"
+run = "mise tasks validate"
+
+[tasks.check]
+description = "The definition of green: every gate, one command"
+depends = [
+  "check:tasks",
+  "lint",
+  "changes:check",
+  "//core:check",
+  "//airspace:check",
+  "//replay:check",
+  "//site:check",
+]
+
+[tasks."site:check"]
+hide = true
+run = [{ task = "//site:check" }]
+
+[tasks.dev]
+description = "Site dev server (flags pass through)"
+dir = "site"
+raw = true
+raw_args = true
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+exec pnpm exec astro dev "$@"
+"""
+
+[tasks."env:contract"]
+hide = true
+run = """
+printf '%s\n' \
+  'secret  CLOUDFLARE_API_TOKEN' \
+  'secret  BOSUN_PRIVATE_KEY' \
+  'value   BOSUN_CLIENT_ID'
+"""
+
+[tasks.deploy]
+description = "Build and deploy xc.azohra.com from origin/main"
+confirm = "Deploy origin/main to xc.azohra.com?"
+raw_args = true
+run = "node internal/deploy.mjs"
+
+[tasks."changes:check"]
+description = "Validate PR package impacts and preview pnpm releases"
+run = "node internal/check-changes.mjs"
+
+[tasks."release:prepare"]
+description = "Apply pnpm change intents for a release PR"
+run = "pnpm version -r --json"
+
+[tasks.release]
+description = "Publish merged package versions and their tags (Release workflow only)"
+run = "node internal/release.mjs"

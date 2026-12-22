@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xc.azohra.com/sitemap-index.xml

@@ -1,0 +1,109 @@
+---
+import { GITHUB_URL, METEO_URL, NAV_LINKS, PACKAGE_DOC_LINKS } from "../lib/nav";
+
+interface Props {
+  flush?: boolean;
+}
+const { flush = false } = Astro.props;
+---
+
+<footer class="xc-footer">
+  <div class:list={["xc-footer__inner", { "section-inner": !flush }]}>
+    <div class="xc-footer__row">
+      <nav class="xc-footer__nav" aria-label="Project footer">
+        {NAV_LINKS.map(({ label, href }) => (
+          <a href={href}>{label}</a>
+        ))}
+        {PACKAGE_DOC_LINKS.map(({ label, href }) => (
+          <a href={href}>xc.{label}</a>
+        ))}
+        <a href={METEO_URL}>meteo.azohra.com</a>
+        <a href={GITHUB_URL}>GitHub</a>
+      </nav>
+      <p class="xc-footer__signoff">
+        Made with{" "}
+        <span class="xc-footer__heart" aria-hidden="true">
+          ♥
+        </span>
+        <span class="sr-only">love</span> by Justin Watts.
+      </p>
+    </div>
+    <p class="xc-footer__legal">
+      Open-source cross-country software for free flight. Code is{" "}
+      <a href={`${GITHUB_URL}/blob/main/LICENSE`}>MIT licensed</a>.
+    </p>
+  </div>
+</footer>
+
+<style>
+  .xc-footer {
+    margin-top: 4rem;
+    border-top: 1px solid var(--rule);
+    padding: 1.5rem 0 3.5rem;
+    color: var(--ink-mute);
+    font-size: 0.8125rem;
+  }
+
+  .xc-footer__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .xc-footer__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem 2rem;
+  }
+
+  .xc-footer__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .xc-footer__nav a {
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+
+  .xc-footer__nav a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .xc-footer__signoff {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .xc-footer__heart {
+    color: var(--accent);
+  }
+
+  .xc-footer__legal {
+    margin: 0;
+    max-width: 46rem;
+    color: var(--ink-mute);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 40rem) {
+    .xc-footer__row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

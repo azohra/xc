@@ -1,0 +1,8 @@
+---
+import { THEME_PIN_SCRIPT } from "../../lib/theme-pin";
+
+const themeScript = `${THEME_PIN_SCRIPT}
+window.StarlightThemeProvider = { updatePickers() {} };`;
+---
+
+<script is:inline set:html={themeScript} />

@@ -1,0 +1,80 @@
+{
+  "name": "@azohra/xc.replay",
+  "version": "0.1.0",
+  "description": "Browser 3D paragliding flight replay engine built on MapLibre GL and deck.gl: true-scale procedural glider meshes, ghost racing, airspace prisms, thermal spines, planned routes, tow roads, reach contours, Web Audio variometer synthesis, and a pluggable FlightReplayScene controller.",
+  "keywords": [
+    "paragliding",
+    "flight-replay",
+    "3d",
+    "deck.gl",
+    "maplibre",
+    "variometer",
+    "web-audio",
+    "soaring",
+    "xc"
+  ],
+  "author": "Justin Watts",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azohra/xc.git",
+    "directory": "replay"
+  },
+  "homepage": "https://xc.azohra.com",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./scene": {
+      "types": "./dist/scene.d.ts",
+      "default": "./dist/scene.js"
+    },
+    "./audio": {
+      "types": "./dist/vario-audio.d.ts",
+      "default": "./dist/vario-audio.js"
+    },
+    "./deck": {
+      "types": "./dist/deck.d.ts",
+      "default": "./dist/deck.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@azohra/meteo.core": "0.5.0",
+    "@azohra/xc.airspace": "workspace:*",
+    "@azohra/xc.core": "workspace:*",
+    "@deck.gl/core": "^9.4.2",
+    "@deck.gl/extensions": "^9.4.2",
+    "@deck.gl/geo-layers": "^9.4.2",
+    "@deck.gl/layers": "^9.4.2",
+    "@deck.gl/maplibre": "^9.4.2",
+    "@deck.gl/mesh-layers": "^9.4.2"
+  },
+  "peerDependencies": {
+    "maplibre-gl": "^5.0.0 || ^6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "maplibre-gl": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "maplibre-gl": "6.23.0",
+    "tsdown": "^0.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

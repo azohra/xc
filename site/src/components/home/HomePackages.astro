@@ -1,0 +1,186 @@
+---
+import SectionHeader from "./SectionHeader.astro";
+
+const packages = [
+  {
+    name: "@azohra/xc.core",
+    runtime: "Node · Worker · Browser",
+    href: "/docs/core/",
+    summary:
+      "Reads IGC logs into indexed track arrays, finds thermals, glides, and drift wind, scores XContest routes, validates tracks with Zod v4, and exports .xctsk and .cup tasks.",
+    highlights: ["parseIgcToTrackFile", "analyzeFlight", "solveXcRoutes", "generateXctsk"],
+    install: "pnpm add @azohra/xc.core",
+  },
+  {
+    name: "@azohra/xc.airspace",
+    runtime: "Node · Worker · Browser",
+    href: "/docs/airspace/",
+    summary:
+      "Parses OpenAir and GeoJSON airspace, builds 3D prism geometry, indexes zones for ceiling and leg queries, audits flight compliance, and writes filtered .air files.",
+    highlights: [
+      "parseOpenAir",
+      "createAirspaceIndex",
+      "auditTrackCompliance",
+      "buildAirspace3dPrisms",
+    ],
+    install: "pnpm add @azohra/xc.airspace",
+  },
+  {
+    name: "@azohra/xc.replay",
+    runtime: "Browser",
+    href: "/docs/replay/",
+    summary:
+      "Renders 3D flight replays on MapLibre GL terrain and deck.gl with banking glider meshes, full-resolution tracks, airspace prisms, tracking cameras, and Web Audio vario tones.",
+    highlights: ["FlightReplayScene", "createOpenStyleProvider", "loadDeck", "createVarioAudio"],
+    install: "pnpm add @azohra/xc.replay maplibre-gl",
+  },
+];
+---
+
+<section id="packages" class="home-packages" aria-labelledby="home-packages-title">
+  <div class="section-inner">
+    <SectionHeader
+      eyebrow="@azohra/xc.*"
+      title="Three packages"
+      titleId="home-packages-title"
+      intro="Install all three for a club logbook and 3D replay viewer, or take only the IGC parser or airspace package."
+    />
+
+    <div class="pkg-grid">
+      {packages.map((pkg) => (
+        <article class="pkg-card">
+          <div class="pkg-card__top">
+            <span class="pkg-card__runtime">{pkg.runtime}</span>
+            <h3>
+              <a href={pkg.href}>{pkg.name}</a>
+            </h3>
+            <p class="pkg-card__summary">{pkg.summary}</p>
+          </div>
+
+          <ul class="pkg-card__tags" aria-label={`Exports of ${pkg.name}`}>
+            {pkg.highlights.map((item) => (
+              <li>
+                <code>{item}</code>
+              </li>
+            ))}
+          </ul>
+
+          <div class="pkg-card__foot">
+            <code class="pkg-card__install">{pkg.install}</code>
+            <a class="pkg-card__link" href={pkg.href}>
+              Read docs →
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-packages {
+    padding-block: clamp(2.5rem, 4.5vw, 4rem);
+    background: var(--surface-sunken);
+    border-block: 1px solid var(--rule-strong);
+  }
+
+  .pkg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .pkg-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.35rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+
+  .pkg-card__runtime {
+    display: inline-block;
+    font: 600 0.72rem/1.2 var(--mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  .pkg-card h3 {
+    margin: 0.4rem 0 0.55rem;
+    font-family: var(--mono);
+    font-size: 1.06rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .pkg-card h3 a {
+    color: var(--ink);
+  }
+
+  .pkg-card h3 a:hover {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .pkg-card__summary {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    line-height: 1.56;
+  }
+
+  .pkg-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pkg-card__tags code {
+    display: inline-block;
+    padding: 0.2rem 0.48rem;
+    border-radius: 5px;
+    background: var(--surface-raised);
+    border: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+  }
+
+  .pkg-card__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .pkg-card__install {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--ink-mute);
+    overflow-wrap: anywhere;
+  }
+
+  .pkg-card__link {
+    font: 600 0.85rem/1.2 var(--sans);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 52rem) {
+    .pkg-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

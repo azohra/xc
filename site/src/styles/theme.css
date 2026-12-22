@@ -1,0 +1,389 @@
+/* The xc by Azohra skin — instrument panels on cold morning air,
+ * sibling to meteo.azohra.com.
+ *
+ * One system, two arms: every colour is a light-dark() pair resolved by
+ * color-scheme, so the OS preference picks the arm and the site's theme
+ * toggle pins it with data-theme on <html>.
+ * Dark mode is depth, not tint: same hues, heavier shadow. */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- ground and surfaces ---- */
+  --page: light-dark(#eef1f5, #0d1319);
+  --surface: light-dark(#ffffff, #10161d);
+  --surface-raised: light-dark(#f4f6f9, #212d3a);
+  --surface-sunken: light-dark(#e4e9ef, #0a0e13);
+  --surface-accent: light-dark(#e2eff3, #14262f);
+
+  /* ---- ink ---- */
+  --ink: light-dark(#17232e, #e7edf3);
+  --ink-soft: light-dark(#3b4a58, #c2cdd8);
+  --ink-mute: light-dark(#5b6a79, #95a4b3);
+
+  /* ---- rules ---- */
+  --rule: light-dark(#dbe2e9, #2b3844);
+  --rule-strong: light-dark(#aebbc7, #405061);
+
+  /* ---- the accent: glacier teal (shared across Azohra platforms) ---- */
+  --accent: light-dark(#0f7490, #45c3e0);
+  --accent-strong: light-dark(#0b5b71, #7fd7ec);
+  --accent-ink: light-dark(#ffffff, #0d1319);
+
+  /* ---- status ---- */
+  --status-good: light-dark(#116e35, #34d399);
+  --status-warning: light-dark(#9a4706, #fbbf24);
+  --status-serious: light-dark(#b41c1c, #fb8a8a);
+
+  /* ---- five-band thermal / climb ramp (matches meteo grade) ---- */
+  --band-0: light-dark(#56a2cc, #5fb2e0);
+  --band-1: light-dark(#2e9e63, #34d17b);
+  --band-2: light-dark(#d9a013, #eab308);
+  --band-3: light-dark(#e2662c, #f4732c);
+  --band-4: light-dark(#c22727, #ef4444);
+  --band-gradient: linear-gradient(
+    to right,
+    var(--band-0),
+    var(--band-1),
+    var(--band-2),
+    var(--band-3),
+    var(--band-4)
+  );
+
+  /* ---- telemetry / flight visualization accents ---- */
+  --track-climb: light-dark(#d97706, #f59e0b);
+  --track-glide: light-dark(#0f7490, #45c3e0);
+  --track-final: light-dark(#116e35, #34d399);
+  --airspace-danger: light-dark(#b41c1c, #fca5a5);
+  --airspace-caution: light-dark(#9a4706, #fbbf24);
+
+  /* ---- dark instrument terminal ---- */
+  --term-bg: #0d151d;
+  --term-border: #22303d;
+  --term-ink: #d7e2ec;
+  --term-muted: #7c8b99;
+  --term-key: #56a2cc;
+  --term-string: #4fbf7f;
+  --term-number: #e3b341;
+
+  /* ---- type ---- */
+  --sans: "Instrument Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: var(--sans);
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---- shape, depth, layout ---- */
+  --radius: 12px;
+  --radius-small: 8px;
+  --shadow:
+    0 1px 2px light-dark(rgb(23 35 46 / 0.06), rgb(0 0 0 / 0.35)),
+    0 8px 24px light-dark(rgb(23 35 46 / 0.05), rgb(0 0 0 / 0.3));
+  --header-h: 60px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--page);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--sans);
+  font-size: 16.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---- site header ---- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--rule);
+  background: light-dark(rgba(238, 241, 245, 0.98), rgba(13, 19, 25, 0.98));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.site-header-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  min-height: var(--header-h);
+  padding: 8px 24px;
+  max-width: 1188px;
+  margin: 0 auto;
+}
+
+.site-brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.site-brand:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  gap: 4px 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.site-nav a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.site-nav a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.35em;
+  text-decoration-thickness: 2px;
+}
+
+.site-nav__products {
+  display: flex;
+  gap: 4px 14px;
+}
+
+.site-nav__products a {
+  color: var(--ink-soft);
+}
+
+.site-nav__docs {
+  padding-inline-start: 18px;
+  color: var(--ink-soft);
+  border-inline-start: 1px solid var(--rule);
+}
+
+.site-nav__quiet {
+  display: flex;
+  gap: 4px 14px;
+}
+
+.site-nav__quiet a {
+  color: var(--ink-mute);
+  font-weight: 500;
+}
+
+.site-nav__github {
+  display: inline-flex;
+  align-items: center;
+  padding-inline-start: 18px;
+  color: var(--ink-mute);
+  border-inline-start: 1px solid var(--rule);
+}
+
+.site-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.site-mobile-menu {
+  display: none;
+}
+
+.site-mobile-menu__trigger {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.78rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 12px/1 var(--sans);
+  cursor: pointer;
+}
+
+.site-mobile-menu__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.site-mobile-menu__trigger:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.site-mobile-menu[open] .site-mobile-menu__trigger {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.site-mobile-menu__bars {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.65em;
+  border-block: 1.5px solid currentColor;
+  position: relative;
+}
+
+.site-mobile-menu__bars::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 1.5px solid currentColor;
+}
+
+.site-mobile-menu__panel {
+  position: absolute;
+  inset-inline: 12px;
+  top: calc(100% + 6px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  z-index: 40;
+}
+
+.site-mobile-menu__panel a {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-small);
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  font: 600 0.84rem/1.2 var(--sans);
+  text-align: center;
+  text-decoration: none;
+}
+
+.site-mobile-menu__panel a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.site-mobile-menu__panel a[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--surface-accent);
+  color: var(--ink);
+}
+
+@media (max-width: 52rem) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-mobile-menu {
+    display: block;
+  }
+}
+
+/* ---- shared band column ---- */
+.section-inner {
+  width: min(70rem, calc(100% - 3.5rem));
+  margin-inline: auto;
+}
+
+@media (max-width: 32rem) {
+  .section-inner {
+    width: min(100% - 2rem, 70rem);
+  }
+
+  .site-header-bar {
+    padding-inline: 16px;
+  }
+}
+
+/* ---- theme toggle pill ---- */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.42rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-mute);
+  font: 600 12px/1 var(--sans);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.theme-toggle .theme-toggle-icon {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}

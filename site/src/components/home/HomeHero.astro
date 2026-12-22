@@ -1,0 +1,347 @@
+---
+import { GITHUB_URL } from "../../lib/nav";
+---
+
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="home-hero__copy">
+    <h1 id="home-title">Open cross-country tools for free flight</h1>
+    <p class="home-hero__lede">
+      xc by Azohra is three TypeScript packages for reading IGC flight logs, checking 3D airspace,
+      and replaying flights on MapLibre GL and deck.gl. Core and airspace run in Node, Web Workers,
+      and browsers; replay runs in the browser alongside{" "}
+      <a href="https://meteo.azohra.com">meteo.azohra.com</a> forecasts.
+    </p>
+    <nav class="home-hero__actions" aria-label="Start with xc by Azohra">
+      <a class="home-hero__action home-hero__action--primary" href="/playground/">
+        Open playground
+      </a>
+      <a class="home-hero__action" href="/docs/">
+        Documentation
+      </a>
+      <a class="home-hero__action" href={GITHUB_URL}>
+        GitHub
+      </a>
+    </nav>
+  </div>
+
+  <figure class="home-hero__plate">
+    <div class="hero-card">
+      <div class="hero-card__head">
+        <span class="hero-card__tag">IGC BAROGRAM · AIRSPACE</span>
+        <span class="hero-card__badge">CLEAR · 0 INCURSIONS</span>
+      </div>
+
+      <svg
+        class="hero-card__svg"
+        viewBox="0 0 360 176"
+        role="img"
+        aria-label="Flight barogram showing three thermal climbs staying underneath a 3,200 m Class C airspace shelf between launch and landing"
+      >
+        <!-- altitude grid -->
+        <line x1="32" y1="24" x2="346" y2="24" class="hc-grid" />
+        <line x1="32" y1="62" x2="346" y2="62" class="hc-grid" />
+        <line x1="32" y1="100" x2="346" y2="100" class="hc-grid" />
+        <line x1="32" y1="138" x2="346" y2="138" class="hc-grid" />
+
+        <!-- Class C airspace shelf above track -->
+        <rect x="172" y="14" width="136" height="24" rx="3" class="hc-airspace" />
+        <text x="240" y="29.5" text-anchor="middle" class="hc-airspace-label">
+          CLASS C · 3200 m
+        </text>
+
+        <!-- terrain silhouette -->
+        <path
+          d="M32 152 L54 114 L92 132 L144 139 L196 143 L256 144 L306 146 L346 147 L346 152 Z"
+          class="hc-terrain"
+        />
+
+        <!-- altitude profile: glides and thermal climbs -->
+        <path
+          d="M40 108 L56 116 L84 62 L142 96 L168 46 L232 90 L258 60 L336 138"
+          class="hc-track-glide"
+        />
+        <path d="M56 116 L84 62" class="hc-track-climb" />
+        <path d="M142 96 L168 46" class="hc-track-climb" />
+        <path d="M232 90 L258 60" class="hc-track-climb" />
+
+        <!-- launch, high point, landing markers -->
+        <circle cx="40" cy="108" r="3.5" class="hc-wp" />
+        <circle cx="168" cy="46" r="3.5" class="hc-wp hc-wp--tp" />
+        <circle cx="336" cy="138" r="3.5" class="hc-wp hc-wp--goal" />
+
+        <!-- altitude axis -->
+        <text x="28" y="27" text-anchor="end" class="hc-axis">
+          3.5k
+        </text>
+        <text x="28" y="65" text-anchor="end" class="hc-axis">
+          2.5k
+        </text>
+        <text x="28" y="103" text-anchor="end" class="hc-axis">
+          1.5k
+        </text>
+        <text x="28" y="141" text-anchor="end" class="hc-axis">
+          0.5k
+        </text>
+
+        <!-- time / phase axis -->
+        <text x="34" y="168" text-anchor="start" class="hc-axis">
+          LAUNCH
+        </text>
+        <text x="168" y="168" text-anchor="middle" class="hc-axis">
+          CLIMB 2 · +2.7 m/s
+        </text>
+        <text x="344" y="168" text-anchor="end" class="hc-axis">
+          LANDING
+        </text>
+      </svg>
+
+      <dl class="hero-card__metrics">
+        <div>
+          <dt>XC distance</dt>
+          <dd>72.4 km</dd>
+        </div>
+        <div>
+          <dt>Avg climb</dt>
+          <dd>+2.3 m/s</dd>
+        </div>
+        <div>
+          <dt>Peak alt</dt>
+          <dd>3,050 m</dd>
+        </div>
+      </dl>
+    </div>
+    <figcaption>
+      Drop an <code>.igc</code> file or replay the sample flight in 3D in the{" "}
+      <a href="/playground/">playground</a>.
+    </figcaption>
+  </figure>
+</section>
+
+<style>
+  .home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(19rem, 0.9fr);
+    gap: clamp(1.75rem, 3.5vw, 3rem) clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    width: min(74.25rem, calc(100% - 3.5rem));
+    margin-inline: auto;
+    padding-block: clamp(2.25rem, 4.5vw, 3.75rem) clamp(2rem, 3.5vw, 3.25rem);
+  }
+
+  h1 {
+    max-width: 17ch;
+    margin: 0 0 1.35rem;
+    font-size: clamp(2.4rem, 5.1vw, 3.95rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .home-hero__lede {
+    max-width: 39rem;
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: clamp(1.04rem, 1.8vw, 1.2rem);
+    line-height: 1.6;
+  }
+
+  .home-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 1.9rem;
+  }
+
+  .home-hero__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.85rem;
+    padding: 0.68rem 1.35rem;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    font: 600 0.94rem/1.2 var(--sans);
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .home-hero__action:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    text-decoration: none;
+  }
+
+  .home-hero__action--primary {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .home-hero__action--primary:hover {
+    color: var(--accent-ink);
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+  }
+
+  .home-hero__plate {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    box-shadow: var(--shadow);
+  }
+
+  .hero-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .hero-card__tag {
+    font: 600 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    color: var(--ink-mute);
+  }
+
+  .hero-card__badge {
+    font: 600 0.68rem/1 var(--mono);
+    padding: 0.25rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--status-good) 14%, transparent);
+    color: var(--status-good);
+    border: 1px solid color-mix(in srgb, var(--status-good) 35%, transparent);
+  }
+
+  .hero-card__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+    border: 1px solid var(--rule);
+  }
+
+  .hc-grid {
+    stroke: var(--rule);
+    stroke-width: 0.8;
+  }
+
+  .hc-airspace {
+    fill: color-mix(in srgb, var(--airspace-danger) 14%, transparent);
+    stroke: var(--airspace-danger);
+    stroke-width: 1.1;
+    stroke-dasharray: 4 2;
+  }
+
+  .hc-airspace-label {
+    fill: var(--airspace-danger);
+    font: 600 8.5px/1 var(--mono);
+  }
+
+  .hc-terrain {
+    fill: color-mix(in srgb, var(--ink-mute) 18%, transparent);
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+  }
+
+  .hc-track-glide {
+    fill: none;
+    stroke: var(--track-glide);
+    stroke-width: 2.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hc-track-climb {
+    fill: none;
+    stroke: var(--track-climb);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .hc-wp {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .hc-wp--tp {
+    stroke: var(--track-climb);
+  }
+
+  .hc-wp--goal {
+    stroke: var(--track-final);
+  }
+
+  .hc-axis {
+    fill: var(--ink-mute);
+    font: 500 8.2px/1 var(--mono);
+  }
+
+  .hero-card__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0.8rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .hero-card__metrics dt {
+    font: 600 0.68rem/1.2 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-mute);
+  }
+
+  .hero-card__metrics dd {
+    margin: 0.2rem 0 0;
+    font: 650 0.96rem/1.2 var(--mono);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-hero__plate figcaption {
+    margin-block-start: 0.65rem;
+    color: var(--ink-mute);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .home-hero__plate figcaption code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 52rem) {
+    .home-hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 44rem) {
+    .home-hero {
+      width: min(100% - 2rem, 74.25rem);
+      padding-block-start: 2.25rem;
+    }
+
+    .home-hero__actions {
+      display: grid;
+    }
+
+    .home-hero__action {
+      justify-content: center;
+    }
+  }
+</style>
