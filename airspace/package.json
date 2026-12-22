@@ -1,6 +1,6 @@
 {
   "name": "@azohra/xc.airspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenAir parsing and filtered export, 3D extruded airspace volume geometry, fast spatial airspace clearance indexing, and HPAC/FAI flight compliance auditing for xc by Azohra.",
   "keywords": [
     "paragliding",
