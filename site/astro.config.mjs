@@ -44,5 +44,6 @@ export default defineConfig({
   ],
   vite: {
     server: { fs: { allow: [".."] } },
+    worker: { format: "es" },
   },
 });
