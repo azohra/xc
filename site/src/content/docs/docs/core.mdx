@@ -1,12 +1,16 @@
 ---
 title: "@azohra/xc.core"
-description: FlightTrackFile v2 types, IGC parsing, thermal and glide analysis, XContest route scoring, .xctsk/.cup task export, replay math, and Zod v4 validation.
+description: FlightTrackFile v2 types, IGC parsing, thermal and glide analysis, XContest route scoring, .xctsk and .cup task export, replay math, and Zod v4 validation.
 ---
 
-`@azohra/xc.core` provides the shared track types, IGC parser, flight analysis,
-XContest scoring, instrument task export, and replay math used by the other
-`@azohra/xc.*` packages. It has no DOM or WebGL dependencies and runs in Node
-22+, Web Workers, and browsers.
+`@azohra/xc.core` provides the shared track types, International Gliding
+Commission (IGC) parser, climb and glide analysis, XContest route scoring,
+instrument task export, and replay math used across `@azohra/xc.*`. It runs in
+Node 22+, Web Workers, and browsers with no DOM or WebGL dependencies.
+
+IGC decoding builds on `igc-parser`, XContest route optimization builds on
+`igc-xc-score`, schema validation uses Zod v4, and unit and angle helpers come
+from `@azohra/meteo.core`.
 
 ```sh
 pnpm add @azohra/xc.core
@@ -16,16 +20,17 @@ pnpm add @azohra/xc.core
 
 | Import path | Contents |
 | --- | --- |
-| `@azohra/xc.core` | Track and replay types (`FlightTrackFile`, `FlightSummary`, `PilotPolar`, `InstrumentTask`), geodetic and solar helpers, kinematics, `analyzeFlight`, `computeGlideStats`, `performanceRuns`, `createReplay`, `createReplayClock`, `createCameraController`, and formatters. |
+| `@azohra/xc.core` | Track and replay types (`FlightTrackFile`, `FlightSummary`, `PilotPolar`, `InstrumentTask`), geodetic and solar helpers, kinematics, `analyzeFlight`, `computeGlideStats`, `performanceRuns`, `createReplay`, `createReplayClock`, `createCameraController`, palette helpers (`pilotColorAt`), and formatters. |
 | `@azohra/xc.core/igc` | `parseIgcToTrackFile`, `extractIgcFixes`, `decimateFixes`, `trimGroundFixes`, and `IgcParseError`. Handles UTC midnight rollovers, invalid or stuck barometric channels, dropout bridging, logged `WDI`/`WSP` wind records, G-record detection, and optional ground trimming. |
 | `@azohra/xc.core/scoring` | `solveXContest`, `solveXcRoutes`, `extractXcRouteOverlay`, and `HPAC_CLOSURE_LIMIT_M` (400 m HPAC/FAI closed-circuit closure check). |
-| `@azohra/xc.core/instruments` | `generateXctsk` (XCTrack `.xctsk` JSON), `generateCup` (SeeYou `.cup` waypoints and tasks), `formatCupLatitude`, `formatCupLongitude`, and `DEFAULT_OBSERVATION_RADIUS_M`. |
+| `@azohra/xc.core/instruments` | `generateXctsk` (XCTrack `.xctsk` CLASSIC v1 JSON), `generateCup` (SeeYou `.cup` waypoints and tasks), `formatCupLatitude`, `formatCupLongitude`, and `DEFAULT_OBSERVATION_RADIUS_M`. |
 | `@azohra/xc.core/validation` | Zod v4 schemas: `flightTrackFileSchema`, `flightSummarySchema`, `loggedWindSchema`, `flightHighlightSchema`, `flightBoundsSchema`, `flightReplayInput`, `flightCompareSearchInput`, `updateFlightInput`, and `adminListFlightsInput`. |
 
 ## Track format (`FlightTrackFile` v2)
 
-Tracks are stored as parallel, index-aligned arrays rather than arrays of fix
-objects. `seconds` holds strictly increasing offsets from `startMs`:
+Tracks use parallel, index-aligned arrays (WGS84 coordinates in decimal
+degrees) rather than arrays of fix objects. `seconds` holds strictly increasing
+offsets from `startMs`:
 
 ```ts
 export type FlightTrackFile = {
@@ -33,27 +38,28 @@ export type FlightTrackFile = {
   id: string;
   startMs: number;
   seconds: number[];
-  longitudes: number[];
-  latitudes: number[];
+  longitudes: number[];           // WGS84 degrees east
+  latitudes: number[];            // WGS84 degrees north
   altitudes: number[];            // GNSS altitude in metres MSL
   altitudesBaro: number[] | null; // Barometric altitude in metres, or null if unusable
   wind?: {
     seconds: number[];
-    fromDeg: number[];
+    fromDeg: number[];            // Meteorological bearing wind blows from (degrees)
     speedKmh: number[];
   } | null;
 };
 ```
 
-Geometry and map rendering read `altitudes` (GNSS MSL) so tracks line up with
-DEM elevation tiles. Variometer and climb-rate calculations prefer
-`altitudesBaro` when the logger recorded a usable pressure channel, and fall
-back to GNSS altitude otherwise.
+Geometry and map rendering read `altitudes`, which holds Global Navigation
+Satellite System (GNSS) altitude in metres above mean sea level (MSL) so tracks
+line up with digital elevation model (DEM) tiles. Variometer and climb-rate
+calculations prefer `altitudesBaro` when the logger recorded a usable pressure
+channel, and fall back to GNSS altitude when `altitudesBaro` is `null`.
 
 ## Parse, analyze, and score an IGC file
 
 IGC decoding lives on `@azohra/xc.core/igc` and XContest scoring lives on
-`@azohra/xc.core/scoring` so callers that only need replay math or types do not
+`@azohra/xc.core/scoring` so callers that need only replay math or types do not
 bundle the parser or route solver:
 
 ```ts
@@ -70,26 +76,35 @@ const analysis = analyzeFlight(parsed.track);
 const stats = computeGlideStats(analysis, parsed.track);
 const runs = performanceRuns(analysis, parsed.track.seconds.length);
 
-// Score all XContest categories (Open, Free 3-TP, Flat Triangle, FAI Triangle)
+// Score Open straight distance, Free 3-turnpoint, Flat Triangle, and FAI Triangle
 const routes = solveXcRoutes("flight-1", igcText);
 // Or extract only the highest-scoring overlay for map rendering
 const bestOverlay = extractXcRouteOverlay("flight-1", igcText);
 ```
 
 - `analysis.climbs` lists every detected circling climb with at least 50 m net
-  gain, including base and top altitude, average climb rate, full-turn circle
-  centres, and drift-measured wind (`climb.wind`) once a thermal has at least
-  four clean turns.
-- `analysis.glides` reports straight-flight legs between climbs with distance,
-  height lost, ground glide ratio (`ratio`), and ground speed.
-- `performanceRuns` groups fixes into contiguous colour runs (emerald for
-  climbs, amber through violet for ground glide ratio) for both 2D barograms
-  and 3D tracks.
+  GNSS gain, including base and top altitude (metres MSL), average climb rate
+  (m/s), full-turn circle centres, and drift-estimated wind (`climb.wind`) when
+  a thermal has at least four full turns whose net drift exceeds twice the
+  circle-centre scatter. Both `climb.wind` and instrument-logged wind
+  (`analysis.loggedWind`) are flight-derived estimates, not ambient weather
+  soundings.
+- `analysis.glides` reports straight-flight legs of at least 30 s between
+  circling spells, with distance (km), height lost (m), ground speed (km/h),
+  and ground glide ratio (`ratio`, `null` when height lost is under 10 m).
+- `performanceRuns` groups fixes into contiguous colour runs for climbs, level
+  flight, and glides shaded by ground glide ratio (defined in
+  `core/src/performance.ts`) for both 2D barograms and 3D tracks.
+- `solveXcRoutes` and `solveXContest` compute XContest route geometry and check
+  whether closed circuits meet the 400 m HPAC/FAI start-to-finish closing
+  limit. Formal FAI or HPAC record ratification still requires approved
+  instruments, cryptographic G-record verification, declarations, and official
+  review.
 
 ## Export tasks to XCTrack and SeeYou
 
-Build an `InstrumentTask` from club turnpoints or from scored XContest
-turnpoints and write standard `.xctsk` or `.cup` files:
+Build an `InstrumentTask` from club turnpoints or scored XContest turnpoints
+and write standard `.xctsk` or `.cup` files:
 
 ```ts
 import type { InstrumentTask } from "@azohra/xc.core";

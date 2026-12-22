@@ -4,19 +4,21 @@ import SectionHeader from "./SectionHeader.astro";
 const packages = [
   {
     name: "@azohra/xc.core",
+    shortName: "Core",
     runtime: "Node · Worker · Browser",
     href: "/docs/core/",
     summary:
-      "Reads IGC logs into indexed track arrays, finds thermals, glides, and drift wind, scores XContest routes, validates tracks with Zod v4, and exports .xctsk and .cup tasks.",
+      "Reads IGC logs into columnar track arrays, detects climbs, glides, and circling drift wind, scores XContest routes, validates tracks with Zod v4, and exports XCTrack (.xctsk) and SeeYou (.cup) tasks.",
     highlights: ["parseIgcToTrackFile", "analyzeFlight", "solveXcRoutes", "generateXctsk"],
     install: "pnpm add @azohra/xc.core",
   },
   {
     name: "@azohra/xc.airspace",
+    shortName: "Airspace",
     runtime: "Node · Worker · Browser",
     href: "/docs/airspace/",
     summary:
-      "Parses OpenAir and GeoJSON airspace, builds 3D prism geometry, indexes zones for ceiling and leg queries, audits flight compliance, and writes filtered .air files.",
+      "Parses OpenAir and aviation GeoJSON files, extrudes 3D airspace prisms, indexes zones for ceiling and leg clearances, audits recorded tracks, and writes filtered .air files.",
     highlights: [
       "parseOpenAir",
       "createAirspaceIndex",
@@ -27,10 +29,11 @@ const packages = [
   },
   {
     name: "@azohra/xc.replay",
+    shortName: "Replay",
     runtime: "Browser",
     href: "/docs/replay/",
     summary:
-      "Renders 3D flight replays on MapLibre GL terrain and deck.gl with banking glider meshes, full-resolution tracks, airspace prisms, tracking cameras, and Web Audio vario tones.",
+      "Renders 3D flight replays on MapLibre GL terrain and deck.gl with banking glider meshes, full-resolution tracks, airspace prisms, five camera modes, and Web Audio variometer tones.",
     highlights: ["FlightReplayScene", "createOpenStyleProvider", "loadDeck", "createVarioAudio"],
     install: "pnpm add @azohra/xc.replay maplibre-gl",
   },
@@ -41,9 +44,9 @@ const packages = [
   <div class="section-inner">
     <SectionHeader
       eyebrow="@azohra/xc.*"
-      title="Three packages"
+      title="Use one package or all three"
       titleId="home-packages-title"
-      intro="Install all three for a club logbook and 3D replay viewer, or take only the IGC parser or airspace package."
+      intro="@azohra/xc.core and @azohra/xc.airspace have no DOM or WebGL dependencies, so they run in Node 22+, Web Workers, and browsers. Add @azohra/xc.replay when you want 3D playback in the browser."
     />
 
     <div class="pkg-grid">
@@ -68,7 +71,7 @@ const packages = [
           <div class="pkg-card__foot">
             <code class="pkg-card__install">{pkg.install}</code>
             <a class="pkg-card__link" href={pkg.href}>
-              Read docs →
+              {pkg.shortName} docs →
             </a>
           </div>
         </article>

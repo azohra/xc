@@ -15,7 +15,7 @@ export default defineConfig({
     starlight({
       title: "xc by Azohra",
       description:
-        "Documentation for the @azohra/xc packages: IGC flight logs and scoring, 3D airspace compliance, and MapLibre + deck.gl flight replay.",
+        "Documentation for the @azohra/xc.* packages: IGC flight parsing and XContest scoring, 3D airspace auditing, and browser flight replay.",
       favicon: "/favicon.svg",
       customCss: [
         "@fontsource-variable/instrument-sans",
