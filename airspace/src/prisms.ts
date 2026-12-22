@@ -27,6 +27,7 @@ export const CLASS_B_CEILING_M = 3_810;
 const MIN_PRISM_THICKNESS_M = 120;
 const DEFAULT_PRISM_CEILING_CAP_M = 5_500;
 const PARK_BORDER_HEIGHT_M = 80;
+const CEILING_LATTICE_LINES = 4;
 const VALID_CATEGORIES = new Set<string>(airspaceCategories);
 
 function inferWeekdayOnly(props: Record<string, unknown>): boolean {
@@ -315,7 +316,7 @@ export function filterAirspaceCollection(
   };
 }
 
-/** Refined low-alpha translucent 3D fill and crisp outline palette by aviation airspace category. */
+/** Translucent 3D fill and crisp outline palette by aviation airspace category. */
 export function airspaceCategoryStyle(category: AirspaceCategory): {
   fillColor: [number, number, number, number];
   lineColor: [number, number, number, number];
@@ -327,33 +328,33 @@ export function airspaceCategoryStyle(category: AirspaceCategory): {
     case "class_c":
     case "class_d":
       return {
-        fillColor: [239, 68, 68, 24],
-        lineColor: [248, 113, 113, 210],
+        fillColor: [239, 68, 68, 36],
+        lineColor: [252, 129, 129, 235],
       };
     case "class_e":
       return {
-        fillColor: [96, 165, 250, 12],
-        lineColor: [147, 197, 253, 155],
+        fillColor: [56, 189, 248, 18],
+        lineColor: [125, 211, 252, 185],
       };
     case "transponder_e":
       return {
-        fillColor: [245, 158, 11, 18],
-        lineColor: [251, 191, 36, 190],
+        fillColor: [245, 158, 11, 30],
+        lineColor: [252, 211, 77, 225],
       };
     case "cya_hazard":
       return {
-        fillColor: [249, 115, 22, 10],
-        lineColor: [251, 146, 60, 130],
+        fillColor: [249, 115, 22, 20],
+        lineColor: [251, 146, 60, 175],
       };
     case "cya_soaring":
       return {
-        fillColor: [34, 211, 238, 12],
-        lineColor: [103, 232, 249, 150],
+        fillColor: [34, 211, 238, 20],
+        lineColor: [103, 232, 249, 195],
       };
     case "national_park":
       return {
-        fillColor: [16, 185, 129, 12],
-        lineColor: [52, 211, 153, 195],
+        fillColor: [16, 185, 129, 24],
+        lineColor: [52, 211, 153, 225],
       };
   }
 }
@@ -470,13 +471,30 @@ export function buildClassBCeilingSheet(
     [west, north, z],
     [west, south, z],
   ];
+  const lattice: AirspaceCeilingSheet["lattice"] = [];
+  for (let line = 1; line <= CEILING_LATTICE_LINES; line += 1) {
+    const t = line / (CEILING_LATTICE_LINES + 1);
+    const lng = west + (east - west) * t;
+    const lat = south + (north - south) * t;
+    lattice.push(
+      [
+        [lng, south, z],
+        [lng, north, z],
+      ],
+      [
+        [west, lat, z],
+        [east, lat, z],
+      ],
+    );
+  }
   return {
     id: "canadian-class-b-ceiling",
-    label: `Class B Floor · ${CLASS_B_CEILING_FT.toLocaleString("en-CA")} ft (${altitudeM.toLocaleString("en-CA")} m)`,
+    label: `${Math.round(altitudeM * FEET_PER_METER).toLocaleString("en-CA")} ft · Class B`,
     altitudeM,
     polygon: perimeter,
     perimeter,
+    lattice,
     fillColor: [99, 102, 241, 22],
-    lineColor: [129, 140, 248, 175],
+    lineColor: [129, 140, 248, 215],
   };
 }

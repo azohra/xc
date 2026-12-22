@@ -22,6 +22,9 @@ export {
   type WindReading,
 } from "./analysis.js";
 export {
+  PILOT_EYES,
+  PILOT_LOOK_AHEAD_M,
+  PILOT_PITCH_DEFAULT_DEG,
   PILOT_PITCH_MAX_DEG,
   cameraOverlayScale,
   cameraScaleForWheel,
@@ -177,6 +180,7 @@ export {
   replaySyncModes,
   trackColorModes,
   type CameraPose,
+  type CameraView,
   type CohesionRules,
   type FlightBounds,
   type FlightHighlight,

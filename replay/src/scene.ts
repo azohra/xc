@@ -1,4 +1,4 @@
-import { degreesToRadians } from "@azohra/meteo.core";
+import { degreesToRadians, normalizeDegrees } from "@azohra/meteo.core";
 import type {
   AirspaceDayMode,
   AirspaceHoverInfo,
@@ -20,6 +20,7 @@ import {
   sunPosition,
   type CameraController,
   type CameraPose,
+  type CameraView,
   type CohesionRules,
   type FlightAnalysis,
   type FlightBounds,
@@ -46,6 +47,7 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import {
+  applyDeckLayers,
   buildAirspaceLayers,
   buildGhostLayers,
   buildPickLayer,
@@ -67,7 +69,13 @@ import {
   type TrackDatum,
   type TrackPick,
 } from "./deck.js";
-import { applyMapPose, computeSceneCamera, readMapPose, sameCameraPose } from "./map-camera.js";
+import {
+  applyMapPose,
+  cameraViewMoved,
+  computeSceneCamera,
+  readMapPose,
+  sameCameraPose,
+} from "./map-camera.js";
 
 const TERRAIN_SOURCE = "terrain-dem";
 const RELIEF_SOURCE = "relief-dem";
@@ -77,6 +85,9 @@ const SHADOW_LAYER = "glider-shadows";
 
 const FREE_PITCH_DEG = 55;
 const MAP_MAX_PITCH_DEG = 85;
+// Close to the cockpit the camera needs more zoom than MapLibre's default 22;
+// a clamped zoom would push it back out of the harness.
+const PILOT_MAX_ZOOM = 25;
 const CAMERA_SCALE_OUT = 1.15;
 const CAMERA_SCALE_IN = 1 / 1.15;
 
@@ -416,6 +427,9 @@ export type ReplaySceneState = {
   plannedRoute?: PlannedRouteOverlay | null;
   reachContours?: readonly ReachContourOverlay[];
   onHoverAirspace?: (info: AirspaceHoverInfo | null) => void;
+  /** Pilot view only: called as the view turns, whenever any value has moved
+   *  more than 0.15 degrees since the last call. */
+  onCameraViewChange?: (view: CameraView) => void;
 };
 
 export type FlightReplaySceneOptions = {
@@ -478,6 +492,7 @@ export class FlightReplayScene {
   private trackingDragging = false;
   private orbitAutoDrift = false;
   private wakeCameraLoop: (() => void) | null = null;
+  private applyingCameraPose = false;
 
   // Surgically memoized deck.gl caches — never rebuilt per frame.
   private trackData = new Map<string, TrackDatum>();
@@ -804,6 +819,12 @@ export class FlightReplayScene {
     } else {
       this.map?.zoomOut();
     }
+  }
+
+  /** Eases the pilot's head back to straight ahead in Pilot view. */
+  recenterLook() {
+    this.controller?.recenter?.();
+    this.wakeCameraLoop?.();
   }
 
   fitCurrentView() {
@@ -1449,6 +1470,7 @@ export class FlightReplayScene {
           trackData: this.trackData,
         }),
       });
+      applyDeckLayers(deck.overlay);
     }
 
     const shadowSource = map.getSource(SHADOW_SOURCE) as GeoJSONSource | undefined;
@@ -1519,9 +1541,11 @@ export class FlightReplayScene {
     this.renderFrame(clock.timeMs);
     this.lightScene(clock.timeMs);
     this.clockUnsubscribe = clock.subscribe((tMs) => {
-      this.scheduleRenderFrame(tMs);
       this.lightScene(tMs);
-      this.wakeCameraLoop?.();
+      // A camera loop with a pilot to follow draws the gliders itself, in step
+      // with the camera; a second writer would draw them a frame apart.
+      if (this.wakeCameraLoop && this.scaledFollowedFrame()) this.wakeCameraLoop();
+      else this.scheduleRenderFrame(tMs);
     });
   }
 
@@ -1536,6 +1560,7 @@ export class FlightReplayScene {
     const map = this.map;
     if (!map) return;
     const onMove = () => {
+      if (this.applyingCameraPose) return;
       const tMs = this.activeClock?.timeMs ?? this.state.replay.clock?.timeMs;
       if (tMs !== undefined) this.scheduleRenderFrame(tMs);
     };
@@ -1664,6 +1689,7 @@ export class FlightReplayScene {
         canvas.style.cursor = "grab";
       }
     };
+    const onDoubleClick = () => this.recenterLook();
     const onWheel = (event: WheelEvent) => {
       if (!this.controller?.scale) return;
       event.preventDefault();
@@ -1675,6 +1701,7 @@ export class FlightReplayScene {
     surface.addEventListener("pointermove", onPointerMove, { passive: false });
     surface.addEventListener("pointerup", onPointerEnd);
     surface.addEventListener("pointercancel", onPointerEnd);
+    surface.addEventListener("dblclick", onDoubleClick);
     surface.addEventListener("wheel", onWheel, { passive: false, capture: true });
     this.gestureCleanup = () => {
       this.trackingDragging = false;
@@ -1682,6 +1709,7 @@ export class FlightReplayScene {
       surface.removeEventListener("pointermove", onPointerMove);
       surface.removeEventListener("pointerup", onPointerEnd);
       surface.removeEventListener("pointercancel", onPointerEnd);
+      surface.removeEventListener("dblclick", onDoubleClick);
       surface.removeEventListener("wheel", onWheel, { capture: true });
       canvas.style.cursor = "";
       surface.style.touchAction = previousSurfaceTouchAction;
@@ -1714,11 +1742,17 @@ export class FlightReplayScene {
       map.setVerticalFieldOfView(this.defaultVerticalFov);
     }
     map.setCenterClampedToGround(false);
-    if (cameraMode === "fpv") map.setMaxPitch(PILOT_PITCH_MAX_DEG);
+    const previousMaxZoom = map.getMaxZoom();
+    if (cameraMode === "fpv") {
+      map.setMaxPitch(PILOT_PITCH_MAX_DEG);
+      map.setMaxZoom(Math.max(previousMaxZoom, PILOT_MAX_ZOOM));
+    }
 
     let frameId = 0;
     let lastNow: number | null = null;
     let lastApplied: CameraPose | null = null;
+    let lastRenderedMs: number | null = null;
+    let lastView: CameraView | null = null;
     let idleFrames = 0;
     let stopped = false;
 
@@ -1754,18 +1788,41 @@ export class FlightReplayScene {
 
       let poseMoved = false;
       if (pose && !sameCameraPose(pose, lastApplied)) {
-        const appliedPose = applyMapPose(map, pose);
+        this.applyingCameraPose = true;
+        let appliedPose: CameraPose | null;
+        try {
+          appliedPose = applyMapPose(map, pose);
+        } finally {
+          this.applyingCameraPose = false;
+        }
         if (appliedPose) {
           lastApplied = pose;
           poseMoved = true;
-          if (cameraMode === "fpv") this.scheduleRenderFrame(clock.timeMs);
           const nextOverlayScale =
             cameraMode === "fpv" ? 1 : cameraOverlayScale(appliedPose, frame);
           if (Math.abs(nextOverlayScale - this.deckOverlayScale) > 0.08) {
             this.deckOverlayScale = nextOverlayScale;
             this.rebuildGhostLayers();
-            this.scheduleRenderFrame(clock.timeMs);
           }
+        }
+      }
+      if (poseMoved || clock.timeMs !== lastRenderedMs) {
+        lastRenderedMs = clock.timeMs;
+        this.renderFrame(clock.timeMs);
+      }
+      const look = controller.look?.();
+      if (pose && look) {
+        const view: CameraView = {
+          bearingDeg: normalizeDegrees(pose.bearing),
+          pitchDeg: pose.pitch,
+          rollDeg: pose.roll ?? 0,
+          lookBearingOffsetDeg: look.bearingOffsetDeg,
+          lookPitchDeg: look.pitchDeg,
+          verticalFovDeg: pose.verticalFovDeg ?? map.getVerticalFieldOfView(),
+        };
+        if (cameraViewMoved(view, lastView)) {
+          lastView = view;
+          this.state.replay.onCameraViewChange?.(view);
         }
       }
 
@@ -1800,6 +1857,7 @@ export class FlightReplayScene {
       if (cameraMode === "fpv") {
         this.map?.setRoll(0);
         this.map?.setMaxPitch(MAP_MAX_PITCH_DEG);
+        this.map?.setMaxZoom(previousMaxZoom);
       }
     };
   }

@@ -77,7 +77,7 @@ prism data with floor and ceiling bands, top and bottom outlines, and category
 colours (defined in `airspace/src/prisms.ts`) ready for `@azohra/xc.replay` or
 another WebGL renderer. `buildClassBCeilingSheet` builds a reference sheet at
 the Canadian 12,500 ft (3,810 m) MSL Class B ceiling across `[west, south,
-east, north]` bounds:
+east, north]` bounds, with an outline and an interior lattice to draw as lines:
 
 ```ts
 import { buildAirspace3dPrisms, buildClassBCeilingSheet } from "@azohra/xc.airspace/prisms";

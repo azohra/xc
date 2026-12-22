@@ -31,6 +31,10 @@ export type CameraController = {
   // Pointer drag while tracking: horizontal degrees orbit/look around the
   // pilot; vertical degrees pitch the camera without leaving the mode.
   rotate?(deltaBearingDeg: number, deltaPitchDeg: number): void;
+  // Ease the pilot's head back to straight ahead (Pilot view only).
+  recenter?(): void;
+  // The pilot's head position in the harness (Pilot view only).
+  look?(): { bearingOffsetDeg: number; pitchDeg: number };
 };
 
 const ORBIT_CENTER_TAU_S = 0.6;
@@ -57,16 +61,34 @@ const CHASE_PITCH_MAX_DEG = 82;
 
 // The pilot's eyes in the glider's body frame (+x forward, +y left, +z up,
 // metres from the harness point the track records).
-const PILOT_EYES: Vector = [-0.24, 0, 0.8];
-const PILOT_LOOK_AHEAD_M = 5;
+export const PILOT_EYES: Vector = [-0.4, 0, 0.86];
+// How far ahead the pilot's gaze point sits. Its only visible effect is MapLibre's
+// near plane, at 0.04 tan(fov / 2) of this distance, so a wide view brings the
+// point closer: past 0.13 m the plane would slice the risers beside the pilot.
+export const PILOT_LOOK_AHEAD_M = 8;
+const PILOT_NEAR_PLANE_M = 0.13;
+const NEAR_PLANE_PER_LOOK_AHEAD = 0.04;
 const PILOT_GROUND_CLEARANCE_M = 1;
 const PILOT_LOOK_BEARING_MAX_DEG = 150;
-const PILOT_PITCH_DEFAULT_DEG = 88;
+export const PILOT_PITCH_DEFAULT_DEG = 88;
 const PILOT_PITCH_MIN_DEG = 40;
-export const PILOT_PITCH_MAX_DEG = 130;
-const PILOT_FOV_DEFAULT_DEG = 90;
-const PILOT_FOV_MIN_DEG = 30;
-const PILOT_FOV_MAX_DEG = 100;
+export const PILOT_PITCH_MAX_DEG = 160;
+const PILOT_FOV_DEFAULT_DEG = 78;
+const PILOT_FOV_MIN_DEG = 40;
+const PILOT_FOV_MAX_DEG = 98;
+const PILOT_HEADING_TAU_S = 0.22;
+const PILOT_BANK_TAU_S = 0.32;
+const PILOT_WING_PITCH_TAU_S = 0.38;
+// At fast playback a circling pilot turns faster than the gaze can follow;
+// this keeps the gaze inside the harness instead of letting it lap behind.
+const PILOT_HEADING_MAX_LAG_DEG = 15;
+// How much of the wing's motion the pilot's head follows: the rest they level
+// out, so the wing banks around a steady horizon. A 55 degree bank, the
+// steepest the wing model flies, rolls the view 15 degrees.
+const PILOT_BANK_SHARE = 0.28;
+const PILOT_WING_PITCH_SHARE = 0.45;
+const PILOT_RECENTER_TAU_S = 0.14;
+const PILOT_RECENTER_DONE_DEG = 0.05;
 const WHEEL_SCALE_RATE = 0.0015;
 
 // Critically-damped exponential approach: frame-rate independent for a given tau.
@@ -145,7 +167,7 @@ export function createCameraController(
   if (mode === "orbit") {
     return orbitController(options.reducedMotion ? 0 : ORBIT_BEARING_RATE_DEG_S);
   }
-  if (mode === "fpv") return fpvController();
+  if (mode === "fpv") return fpvController(options.reducedMotion ?? false);
   return { mode, update: () => null, reset: () => {} };
 }
 
@@ -263,13 +285,33 @@ function orbitController(bearingRateDegS: number): CameraController {
   };
 }
 
-function fpvController(): CameraController {
+function fpvController(reducedMotion: boolean): CameraController {
   let lookBearingOffset = 0;
   let pitch = PILOT_PITCH_DEFAULT_DEG;
   let verticalFovDeg = PILOT_FOV_DEFAULT_DEG;
+  let recentering = false;
+  let gaze: { headingDeg: number; bank: number; wingPitch: number } | null = null;
+
+  const recenterHead = (dtSeconds: number) => {
+    if (!recentering) return;
+    lookBearingOffset = smoothTowards(lookBearingOffset, 0, dtSeconds, PILOT_RECENTER_TAU_S);
+    pitch = smoothTowards(pitch, PILOT_PITCH_DEFAULT_DEG, dtSeconds, PILOT_RECENTER_TAU_S);
+    if (
+      reducedMotion ||
+      (Math.abs(lookBearingOffset) < PILOT_RECENTER_DONE_DEG &&
+        Math.abs(pitch - PILOT_PITCH_DEFAULT_DEG) < PILOT_RECENTER_DONE_DEG)
+    ) {
+      lookBearingOffset = 0;
+      pitch = PILOT_PITCH_DEFAULT_DEG;
+      recentering = false;
+    }
+  };
+
   return {
     mode: "fpv",
-    reset() {},
+    reset() {
+      gaze = null;
+    },
     scale(factor) {
       const halfAngle = degreesToRadians(verticalFovDeg / 2);
       verticalFovDeg = clamp(
@@ -279,6 +321,7 @@ function fpvController(): CameraController {
       );
     },
     rotate(deltaBearingDeg, deltaPitchDeg) {
+      recentering = false;
       lookBearingOffset = clamp(
         lookBearingOffset + deltaBearingDeg,
         -PILOT_LOOK_BEARING_MAX_DEG,
@@ -286,8 +329,14 @@ function fpvController(): CameraController {
       );
       pitch = clamp(pitch + deltaPitchDeg, PILOT_PITCH_MIN_DEG, PILOT_PITCH_MAX_DEG);
     },
-    update(target) {
+    recenter() {
+      recentering = true;
+    },
+    look: () => ({ bearingOffsetDeg: lookBearingOffset, pitchDeg: pitch }),
+    update(target, dtSeconds) {
+      recenterHead(dtSeconds);
       if (!target.airborne) {
+        gaze = null;
         const bearing = target.headingDeg + lookBearingOffset;
         const altitudeM = target.altitudeM + 35;
         const lookAt = destinationPoint(target.lngLat, bearing, 120);
@@ -304,23 +353,51 @@ function fpvController(): CameraController {
       }
       const bank = bankDeg(target.speedKmh, target.turnRateDegS);
       const wingPitch = pitchDeg(target.varioMs, target.speedKmh);
+      if (gaze) {
+        const heading = gaze.headingDeg + shortestArcDelta(gaze.headingDeg, target.headingDeg);
+        gaze = {
+          headingDeg: clamp(
+            smoothTowards(gaze.headingDeg, heading, dtSeconds, PILOT_HEADING_TAU_S),
+            heading - PILOT_HEADING_MAX_LAG_DEG,
+            heading + PILOT_HEADING_MAX_LAG_DEG,
+          ),
+          bank: smoothTowards(gaze.bank, bank, dtSeconds, PILOT_BANK_TAU_S),
+          wingPitch: smoothTowards(gaze.wingPitch, wingPitch, dtSeconds, PILOT_WING_PITCH_TAU_S),
+        };
+      } else {
+        gaze = { headingDeg: target.headingDeg, bank, wingPitch };
+      }
+      // The eyes ride the harness exactly as the wing mesh is drawn; only the
+      // gaze is smoothed, so the cockpit never swims around the camera.
       const [east, north, up] = bodyToLocal(PILOT_EYES, target.headingDeg, bank, wingPitch);
       const eyes = destinationPoint(destinationPoint(target.lngLat, 90, east), 0, north);
-      const look = headLook(target.headingDeg, bank, wingPitch, lookBearingOffset, pitch);
+      const look = headLook(
+        gaze.headingDeg,
+        gaze.bank * PILOT_BANK_SHARE,
+        gaze.wingPitch * PILOT_WING_PITCH_SHARE,
+        lookBearingOffset,
+        pitch,
+      );
+      const lookAheadM = Math.min(
+        PILOT_LOOK_AHEAD_M,
+        PILOT_NEAR_PLANE_M /
+          (NEAR_PLANE_PER_LOOK_AHEAD * Math.tan(degreesToRadians(verticalFovDeg / 2))),
+      );
       const lookAt = destinationPoint(
         eyes,
         look.bearing,
-        PILOT_LOOK_AHEAD_M * Math.sin(degreesToRadians(look.pitch)),
+        lookAheadM * Math.sin(degreesToRadians(look.pitch)),
       );
       const altitudeM = target.altitudeM + up;
       return {
         center: lookAt,
-        targetAltitudeM: altitudeM - PILOT_LOOK_AHEAD_M * Math.cos(degreesToRadians(look.pitch)),
+        targetAltitudeM: altitudeM - lookAheadM * Math.cos(degreesToRadians(look.pitch)),
         position: [eyes[0], eyes[1], altitudeM],
         bearing: look.bearing,
         pitch: look.pitch,
         roll: look.roll,
         groundClearanceM: PILOT_GROUND_CLEARANCE_M,
+        clampTargetToGround: false,
         verticalFovDeg,
       };
     },

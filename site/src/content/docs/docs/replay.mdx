@@ -82,18 +82,29 @@ flight changes, `scene.setStyle(styleId)` to switch basemaps,
 `scene.setTheme("light" | "dark")` on theme toggle, `scene.resize()` if a
 hidden tab becomes visible, and `scene.dispose()` on unmount.
 
+To draw a cockpit display over Pilot view, pass `onCameraViewChange` in the
+replay state. It receives a `CameraView` (bearing, pitch, roll, head offset, and
+field of view, in degrees) each time the view moves by more than 0.15°. It can
+run on every animation frame, so update the display directly rather than through
+framework state.
+
 ## Rendering details
 
 - **Full-resolution binary tracks**: tracks are packed into typed GPU buffers
   so long cross-country flights keep circling turns sharp without rebuilding
   layers each frame.
-- **Banking glider meshes**: procedural paraglider canopy, suspension lines,
-  and pilot meshes bank from `PilotFrame.turnRateDegS`, with screen-space
+- **Banking glider meshes**: a procedural paraglider (`canopyMesh`,
+  `canopyAccentMesh`, `suspensionLines`), cockpit (`cockpitPodMesh`), and pilot
+  (`pilotBodyMesh`) bank from `PilotFrame.turnRateDegS`, with screen-space
   minimum scaling (`scalePoses`, `GLIDER_MIN_PX`) so wings remain visible when
   zoomed out.
-- **Five camera modes**: `free`, `chase`, `orbit`, `fpv` (rolled with the
-  wing's bank angle), and `top`, driven by `@azohra/xc.core` camera
-  controllers. Camera transitions respect `prefers-reduced-motion`.
+- **Five camera modes**: `free`, `chase`, `orbit`, `fpv`, and `top`, driven by
+  `@azohra/xc.core` camera controllers. Camera transitions respect
+  `prefers-reduced-motion`.
+- **Pilot view** (`fpv`): the camera sits at the pilot's eyes, fixed in the
+  harness, while the gaze eases into turns and tilts with only part of the bank.
+  Drag to look around, scroll to zoom, and double-click or call
+  `scene.recenterLook()` to look straight ahead again.
 - **Multi-pilot and ghost comparison**: pass multiple `ReplayEntry` flights to
   `createReplay` (up to `MAX_COMPARE_FLIGHTS`, 10), or mark benchmark flights
   with `isGhost: true` (or `ghostTrackToReplayEntry`), to compare climbs,

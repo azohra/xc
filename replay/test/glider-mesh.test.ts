@@ -1,13 +1,14 @@
+import { PILOT_EYES } from "@azohra/xc.core";
 import { describe, expect, it } from "vitest";
 import {
   bankDeg,
   bodyToLocal,
   canopyAccentMesh,
   canopyMesh,
+  cockpitPodMesh,
   gliderOrientation,
   gliderSilhouette,
-  lineMesh,
-  pilotMesh,
+  pilotBodyMesh,
   pitchDeg,
   suspensionLines,
   type GliderMesh,
@@ -27,14 +28,95 @@ function wellFormed(mesh: GliderMesh) {
   }
 }
 
+function vertices({ positions }: GliderMesh): number[][] {
+  return Array.from({ length: positions.length / 3 }, (_, i) => [
+    ...positions.subarray(i * 3, i * 3 + 3),
+  ]);
+}
+
+function extent(points: number[][], axis: number): [number, number] {
+  const values = points.map((point) => point[axis]);
+  return [Math.min(...values), Math.max(...values)];
+}
+
+function centroids(mesh: GliderMesh): string[] {
+  const points = vertices(mesh);
+  return Array.from({ length: mesh.indices.length / 3 }, (_, i) =>
+    [0, 1, 2]
+      .map((axis) =>
+        [0, 1, 2]
+          .reduce((sum, corner) => sum + points[mesh.indices[i * 3 + corner]][axis], 0)
+          .toFixed(4),
+      )
+      .join(),
+  );
+}
+
 describe("glider meshes", () => {
-  it("builds indexed triangles with unit normals for canopy, accent, pilot, and lines", () => {
-    wellFormed(canopyMesh());
-    wellFormed(canopyAccentMesh());
-    wellFormed(pilotMesh());
-    wellFormed(lineMesh());
-    expect(suspensionLines().length).toBeGreaterThan(40);
+  it("builds indexed triangles with unit normals for every part", () => {
+    for (const mesh of [canopyMesh(), canopyAccentMesh(), cockpitPodMesh(), pilotBodyMesh()]) {
+      wellFormed(mesh);
+    }
     expect(gliderSilhouette().length).toBeGreaterThan(100);
+  });
+
+  it("spans about 9.4 m projected, about 7 m above the pilot", () => {
+    const [right, left] = extent(gliderSilhouette(), 1);
+    expect(left - right).toBeGreaterThan(9.3);
+    expect(left - right).toBeLessThan(9.5);
+    const [, top] = extent(vertices(canopyMesh()), 2);
+    expect(top).toBeGreaterThan(7);
+    expect(top).toBeLessThan(7.6);
+  });
+
+  it("covers the wing once: the canopy and accent panels share no triangle", () => {
+    const main = new Set(centroids(canopyMesh()));
+    expect(centroids(canopyAccentMesh()).filter((centroid) => main.has(centroid))).toEqual([]);
+  });
+
+  it("keeps cockpit parts out of the near plane from the pilot's eyes", () => {
+    const nearest = Math.min(
+      ...vertices(cockpitPodMesh()).map(([x, y, z]) =>
+        Math.hypot(x - PILOT_EYES[0], y - PILOT_EYES[1], z - PILOT_EYES[2]),
+      ),
+    );
+    // The far corner of the widest view (98 degrees) on a 21:9 screen, where a
+    // part at a given distance has the least depth.
+    const up = Math.tan((49 * Math.PI) / 180);
+    expect(nearest / Math.hypot(1, up, (up * 21) / 9)).toBeGreaterThan(0.13);
+  });
+
+  it("puts the pilot's eyes inside the helmet that Pilot view leaves out", () => {
+    const head = vertices(pilotBodyMesh()).filter(([, , z]) => z > 0.72);
+    for (const axis of [0, 1, 2]) {
+      const [low, high] = extent(head, axis);
+      expect(PILOT_EYES[axis]).toBeGreaterThan(low);
+      expect(PILOT_EYES[axis]).toBeLessThan(high);
+    }
+  });
+});
+
+describe("suspension lines", () => {
+  const lines = suspensionLines();
+
+  it("rigs every row symmetrically, each gallery line hanging from a main", () => {
+    for (const row of ["a", "b", "c", "brake"] as const) {
+      const inRow = lines.filter((line) => line.row === row);
+      const mains = inRow.filter((line) => line.stage === "main");
+      const gallery = inRow.filter((line) => line.stage === "gallery");
+      expect(mains.filter(({ to }) => to[1] > 0)).toHaveLength(mains.length / 2);
+      const junctions = new Set(mains.map(({ to }) => to.join()));
+      expect(gallery.length).toBeGreaterThan(mains.length);
+      for (const { from } of gallery) expect(junctions.has(from.join())).toBe(true);
+    }
+  });
+
+  it("orders the rows from the leading edge back", () => {
+    const rowX = (["a", "b", "c", "brake"] as const).map((row) => {
+      const tops = lines.filter((line) => line.row === row && line.stage === "gallery");
+      return tops.reduce((sum, { to }) => sum + to[0], 0) / tops.length;
+    });
+    expect(rowX).toEqual([...rowX].sort((a, b) => b - a));
   });
 });
 
