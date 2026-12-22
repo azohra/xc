@@ -215,6 +215,25 @@ export type CameraPose = {
   // How near the terrain a position camera may come; the pilot's eyes ride
   // closer than a chase camera would.
   groundClearanceM?: number;
+  // Whether the look-at target is lifted onto the terrain when it falls below
+  // it (default true). The pilot's gaze point is only a direction, so it may
+  // sit underground without pulling the view up.
+  clampTargetToGround?: boolean;
+};
+
+/** Where the Pilot view points now, for a cockpit HUD. */
+export type CameraView = {
+  /** Compass bearing of the view, [0, 360). */
+  bearingDeg: number;
+  /** 0 looks straight down, 90 at the horizon. */
+  pitchDeg: number;
+  /** Clockwise tilt of the camera about its view axis. */
+  rollDeg: number;
+  /** The pilot's head turned from the direction of flight, right positive. */
+  lookBearingOffsetDeg: number;
+  /** The pilot's own head pitch; centred at `PILOT_PITCH_DEFAULT_DEG`. */
+  lookPitchDeg: number;
+  verticalFovDeg: number;
 };
 
 // Projection handle for screen-space decluttering and minimum-size scaling in 3D scenes.
@@ -223,6 +242,7 @@ export type SceneCamera = {
   project: (position: [number, number, number]) => [number, number] | null;
   viewportWidth?: number;
   viewportHeight?: number;
+  verticalFovDeg?: number;
 };
 
 // Aerodynamic polar and launch envelope for a free-flight wing class.

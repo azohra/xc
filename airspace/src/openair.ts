@@ -58,21 +58,22 @@ export function parseOpenAirCoord(text: string): [number, number] | null {
   return [roundTo(lon, 6), roundTo(lat, 6)];
 }
 
-/** The number of the first metre value (`1500M`, `1500 MSL`) in an upper-cased altitude.
+/** The number of the first metre value (`1500M`, `1500M AGL`) in an upper-cased altitude, unless
+ *  a feet value comes first: `2500MSL` names a datum, not metres, so its number is in feet.
  *  Scans digit run by digit run: a single regex would rescan long runs quadratically. */
 function findMeters(upper: string): number | null {
   for (const run of upper.matchAll(/\d+/g)) {
     let end = run.index + run[0].length;
     end += /^\.\d+/.exec(upper.slice(end))?.[0].length ?? 0;
-    if (/^M(?:\b|SL|AGL|AMSL)/.test(upper.slice(end).trimStart())) {
-      return Number(upper.slice(run.index, end));
-    }
+    const unit = upper.slice(end).trimStart();
+    if (/^A?MSL\b/.test(unit)) return null;
+    if (/^M(?:\b|AGL|A?MSL)/.test(unit)) return Number(upper.slice(run.index, end));
   }
   return null;
 }
 
-/** Parses an OpenAir altitude string (`SFC`, `GND`, `UNL`, `FL125`, `4500FT MSL`, `1500M AGL`)
- *  into metres MSL (adding `defaultGroundBaselineM` for AGL limits). */
+/** Parses an OpenAir altitude string (`SFC`, `GND`, `UNL`, `FL125`, `4500FT MSL`, `2500MSL`,
+ *  `1500M AGL`; feet unless the number carries an `M` of its own) into metres MSL (adding `defaultGroundBaselineM` for AGL limits). */
 export function parseOpenAirAltitudeM(raw: string, defaultGroundBaselineM = 0): number {
   const upper = raw.trim().toUpperCase();
   if (!upper || upper === "GND" || upper === "SFC" || upper === "0" || upper === "0FT") {
@@ -85,7 +86,8 @@ export function parseOpenAirAltitudeM(raw: string, defaultGroundBaselineM = 0): 
     return Math.round(Number(flMatch[1]) * 100 * METERS_PER_FOOT);
   }
 
-  const isAgl = /\b(AGL|GND|SFC)\b/.test(upper);
+  // The datum may follow its number or unit directly: `700AGL`, `700FTAGL`, `300MAGL`.
+  const isAgl = /(?:\b|\d|\dM|FT)(?:AGL|GND|SFC)\b/.test(upper);
   const base = isAgl ? defaultGroundBaselineM : 0;
 
   const meters = findMeters(upper);

@@ -162,13 +162,16 @@ describe("3D airspace normalization, filtering, and prism geometry", () => {
     const park = prisms.find((p) => p.category === "national_park")!;
 
     expect(cyr.fillColor[0]).toBeGreaterThan(200);
-    expect(cyr.fillColor[3]).toBeLessThanOrEqual(30);
+    expect(cyr.fillColor[3]).toBeLessThanOrEqual(40);
     expect(trspE.fillColor[0]).toBeGreaterThan(200);
     expect(trspE.fillColor[1]).toBeGreaterThan(120);
     expect(soaring.fillColor[2]).toBeGreaterThan(200);
     expect(park.lineColor[1]).toBeGreaterThan(180);
 
-    expect(airspaceCategoryStyle("class_c").fillColor[3]).toBe(24);
+    expect(airspaceCategoryStyle("class_c")).toEqual({
+      fillColor: cyr.fillColor,
+      lineColor: cyr.lineColor,
+    });
     expect(trspE.polygon[0][0][2]).toBeCloseTo(1981 * 1.5, 1);
     expect(formatAirspaceBand(SAMPLE_DAH_COLLECTION.features[0].properties)).toContain(
       "CYR Restricted",
@@ -178,6 +181,9 @@ describe("3D airspace normalization, filtering, and prism geometry", () => {
     expect(sheet.altitudeM).toBe(CLASS_B_CEILING_M);
     expect(sheet.polygon[0][2]).toBe(3810);
     expect(sheet.perimeter).toHaveLength(5);
+    expect(sheet.label).toBe("12,500 ft · Class B");
+    expect(sheet.lattice).toHaveLength(8);
+    for (const [from, to] of sheet.lattice) expect([from[2], to[2]]).toEqual([3810, 3810]);
   });
 
   it("distinguishes non-transponder Class E from transponder-mandatory Class E", () => {

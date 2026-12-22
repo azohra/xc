@@ -162,7 +162,7 @@ describe("scalePoses", () => {
       { pixelsPerMetreAt: () => 0.1, project: () => [0, 0] },
       GLIDER_MIN_PX,
     );
-    expect(mid[0]!.enlargement).toBeCloseTo(GLIDER_MIN_PX / (9.2 * 0.1), 4);
+    expect(mid[0]!.enlargement).toBeCloseTo(GLIDER_MIN_PX / (9.4 * 0.1), 4);
 
     const space = scalePoses([basePose], { pixelsPerMetreAt: () => 1e-6, project: () => [0, 0] });
     expect(space[0]!.enlargement).toBe(1800);
@@ -271,10 +271,57 @@ describe("buildXcRouteLayers decluttering", () => {
   });
 });
 
+describe("airspace vertical edges", () => {
+  function edgesOf(ring: [number, number][]): number {
+    const layers = buildAirspaceLayers({
+      bounds: [-111, 50, -107, 53],
+      bundle: fakeBundle(),
+      collection: {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: {
+              name: "CZ",
+              zoneClass: "D",
+              category: "cyr",
+              floorM: 0,
+              ceilingM: 2000,
+              weekdayOnly: false,
+              transponderRequired: false,
+            },
+            geometry: { type: "Polygon", coordinates: [ring] },
+          },
+        ],
+      },
+    }) as unknown as FakeLayer[];
+    const edges = layers.find((layer) => layer.id === "flight-airspace-vertical-edges")!;
+    return (edges.props.data as unknown[]).length;
+  }
+  const around = (count: number, radiusAt: (index: number) => number): [number, number][] => {
+    const ring = Array.from({ length: count }, (_, index): [number, number] => {
+      const angle = (index / count) * Math.PI * 2;
+      const radius = radiusAt(index);
+      return [-109 + (Math.cos(angle) * radius) / 0.62, 51.5 + Math.sin(angle) * radius];
+    });
+    return [...ring, ring[0]];
+  };
+
+  it("spaces a dozen or so ribs around a smooth cylinder", () => {
+    const ribs = edgesOf(around(120, () => 0.1));
+    expect(ribs).toBeGreaterThanOrEqual(12);
+    expect(ribs).toBeLessThanOrEqual(16);
+  });
+
+  it("thins the ribs of a jagged border so its walls stay clear", () => {
+    expect(edgesOf(around(600, (index) => (index % 2 ? 0.1 : 0.103)))).toBeLessThanOrEqual(48);
+  });
+});
+
 describe("buildReplayLayers & route overlays", () => {
   const emptyReplay = { pilots: [], startMs: 0 } as unknown as Replay;
 
-  it("omits pilot body in FPV while keeping canopy and riser/line meshes", () => {
+  it("seats Pilot view in the cockpit: no body mesh, anti-aliased lines drawn over the wing", () => {
     const bundle = fakeBundle();
     const layers = buildReplayLayers({
       analyses: new Map(),
@@ -321,8 +368,14 @@ describe("buildReplayLayers & route overlays", () => {
 
     const byId = new Map(layers.map((layer) => [layer.id, layer]));
     expect(((byId.get("flight-gliders-pilot")?.props.data ?? []) as unknown[]).length).toBe(0);
-    expect(((byId.get("flight-gliders-pilot-lines")?.props.data ?? []) as unknown[]).length).toBe(
-      1,
+    expect((byId.get("flight-gliders-cockpit")!.props.data as unknown[]).length).toBe(1);
+    expect((byId.get("flight-gliders-lines")!.props.data as unknown[]).length).toBe(0);
+    const cockpitLines = byId.get("flight-gliders-cockpit-lines")!;
+    expect((cockpitLines.props.data as unknown[]).length).toBeGreaterThan(40);
+    expect(cockpitLines.props.antialiasing).toBe(true);
+    const order = layers.map((layer) => layer.id);
+    expect(order.indexOf("flight-gliders-cockpit-lines")).toBeGreaterThan(
+      order.indexOf("flight-gliders-canopy-accent"),
     );
     expect(((byId.get("flight-gliders-canopy")?.props.data ?? []) as unknown[]).length).toBe(1);
   });
@@ -409,6 +462,15 @@ describe("buildReplayLayers & route overlays", () => {
     });
     expect(airspaceLayers.map((l) => l.id)).toContain("flight-airspace-prisms");
     expect(airspaceLayers.map((l) => l.id)).toContain("flight-airspace-class-b-sheet");
+    const airspaceProps = (id: string) =>
+      (airspaceLayers as unknown as FakeLayer[]).find((layer) => layer.id === id)!.props;
+    expect(airspaceProps("flight-airspace-vertical-edges").data).toHaveLength(4);
+    // Highlighting works only on a pickable layer, whoever is listening.
+    expect(airspaceProps("flight-airspace-prisms")).toMatchObject({
+      autoHighlight: true,
+      pickable: true,
+    });
+    expect((airspaceProps("flight-airspace-class-b-lattice").data as unknown[]).length).toBe(8);
 
     const sites: ReplaySite[] = [
       {

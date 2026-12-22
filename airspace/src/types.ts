@@ -111,6 +111,8 @@ export type AirspaceCeilingSheet = {
   altitudeM: number;
   polygon: [number, number, number][];
   perimeter: [number, number, number][];
+  /** Interior grid segments that let the eye read the sheet as a level plane. */
+  lattice: [from: [number, number, number], to: [number, number, number]][];
   fillColor: [number, number, number, number];
   lineColor: [number, number, number, number];
 };

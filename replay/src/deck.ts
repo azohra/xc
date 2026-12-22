@@ -1,4 +1,4 @@
-import { degreesToRadians } from "@azohra/meteo.core";
+import { degreesToRadians, radiansToDegrees } from "@azohra/meteo.core";
 import {
   buildAirspace3dPrisms,
   buildClassBCeilingSheet,
@@ -27,6 +27,7 @@ import {
   haversineDistanceKm,
   hexToRgb,
   metersPerDegreeLongitude,
+  shortestArcDelta,
   shortPilotName,
   windBy,
   type CohesionRules,
@@ -49,23 +50,26 @@ import type { Layer, MapView } from "@deck.gl/core";
 import type { MapLibreOverlayProps } from "@deck.gl/maplibre";
 import type { DataFilterExtensionProps, PathStyleExtensionProps } from "@deck.gl/extensions";
 import type { LineLayerProps, PathLayerProps, SolidPolygonLayerProps } from "@deck.gl/layers";
+import { cameraView } from "./camera-view.js";
 import {
   bankDeg,
   bodyToLocal,
   canopyAccentMesh,
   canopyMesh,
+  cockpitPodMesh,
   gliderOrientation,
   gliderSilhouette,
-  lineMesh,
-  pilotMesh,
+  pilotBodyMesh,
   pitchDeg,
   suspensionLines,
   type GliderMesh,
+  type SuspensionLine,
 } from "./glider-mesh.js";
 
+export type { CameraViewConstructor, CameraViewOptions } from "./camera-view.js";
 export type { AirspaceHoverInfo, SceneCamera };
 
-// --- Lazy deck.gl loader & custom CameraView ---
+// --- Lazy deck.gl loader ---
 
 export type DeckOverlayProps = Omit<MapLibreOverlayProps, "views"> & {
   views?: MapView | MapView[] | null;
@@ -142,61 +146,17 @@ export function loadDeck() {
 
 export type DeckBundle = Awaited<ReturnType<typeof loadDeck>>;
 
-type MapViewClass = typeof MapView;
-type MapViewport = NonNullable<ReturnType<MapView["makeViewport"]>>;
-
-export type CameraViewOptions = {
-  fovy: number;
-  rollDeg: () => number;
-};
-
-export type CameraViewConstructor = new (options: CameraViewOptions) => MapView;
-
-// deck.gl rebuilds its camera from MapLibre's but reads neither its field of
-// view nor its roll, so a wide or banked pilot view would part deck.gl's
-// layers from the terrain. This view carries both.
-function cameraView(MapViewCtor: MapViewClass): CameraViewConstructor {
-  const rollByInstance = new WeakMap<object, () => number>();
-  return class CameraView extends MapViewCtor {
-    constructor({ fovy, rollDeg }: CameraViewOptions) {
-      super({ fovy, id: "maplibre" });
-      rollByInstance.set(this, rollDeg);
-    }
-
-    override makeViewport(options: Parameters<MapView["makeViewport"]>[0]) {
-      const viewport = super.makeViewport(options);
-      const rollDeg = rollByInstance.get(this)?.() ?? 0;
-      return viewport && rollDeg !== 0 ? rolled(viewport, rollDeg) : viewport;
-    }
+/**
+ * Applies the overlay's layers now. deck.gl otherwise holds them until its own
+ * animation frame, which may run after MapLibre has drawn the new camera over
+ * the old layers; `updateLayers` has no public name, so a deck.gl without it
+ * falls back to that frame.
+ */
+export function applyDeckLayers(overlay: DeckOverlay) {
+  const { _deck } = overlay as unknown as {
+    _deck?: { layerManager?: { updateLayers?(): void } | null };
   };
-}
-
-function rolled(viewport: MapViewport, rollDeg: number): MapViewport {
-  const radians = (rollDeg * Math.PI) / 180;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-  const view = Array.from(viewport.viewMatrixUncentered as ArrayLike<number>);
-  for (let column = 0; column < 4; column += 1) {
-    const x = view[column * 4];
-    const y = view[column * 4 + 1];
-    view[column * 4] = cos * x - sin * y;
-    view[column * 4 + 1] = sin * x + cos * y;
-  }
-  const prototype = Object.getPrototypeOf(viewport) as Record<string, unknown>;
-  const twin: MapViewport = Object.assign(Object.create(prototype), viewport, {
-    _frustumPlanes: {},
-  });
-  for (const [key, value] of Object.entries(twin)) {
-    const method = prototype[key];
-    if (typeof value === "function" && typeof method === "function") {
-      Object.assign(twin, { [key]: method.bind(twin) });
-    }
-  }
-  (twin as unknown as { _initMatrices(options: object): void })._initMatrices({
-    projectionMatrix: viewport.projectionMatrix,
-    viewMatrix: view,
-  });
-  return twin;
+  _deck?.layerManager?.updateLayers?.();
 }
 
 /** Builds a deck.gl LightingEffect aligned with the sun's azimuth and elevation. */
@@ -222,7 +182,7 @@ export function createFlightLighting(
 
 export const GLIDER_MIN_PX = 24;
 const RECENT_TRAIL_MS = 180_000;
-const GLIDER_SPAN_M = 9.2;
+const GLIDER_SPAN_M = 9.4;
 const LABEL_ABOVE_GLIDER_M = 9;
 const LABEL_CLEARANCE_PX = 76;
 const THERMAL_BEACON_BOX_W_PX = 128;
@@ -241,9 +201,19 @@ const DEFAULT_TETHER_MAX_KM = 5;
 const SAME_THERMAL_KM = 0.4;
 const MAX_CURTAIN_QUADS = 900;
 const PICK_STEP_MS = 5_000;
-const DETAIL_ENLARGEMENT = 1.5;
+// How far a glider may be enlarged before its lines, then its shadow, stop being
+// worth drawing.
+const LINES_MAX_ENLARGEMENT = 2.2;
+const SHADOW_MAX_ENLARGEMENT = 1.5;
 const PILOT_VIEW_LINE_GAP_MS = 20_000;
 const SHADOW_MIN_SUN_DEG = 4;
+// MapLibre's own field of view, which every camera but the pilot's keeps.
+const MAP_VERTICAL_FOV_DEG = 36.87;
+const AIRSPACE_EDGE_ALPHA = 105;
+const AIRSPACE_HIGHLIGHT: [number, number, number, number] = [255, 255, 255, 65];
+const AIRSPACE_CORNER_DEG = 20;
+const AIRSPACE_CURVE_STEP_DEG = 25;
+const AIRSPACE_MAX_EDGES_PER_PRISM = 48;
 
 const TELEMETRY_CHARACTER_SET = [
   ...Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index)),
@@ -278,8 +248,8 @@ let cachedGliderGeometry: {
   canopy: ReturnType<typeof deckMesh>;
   canopyAccent: ReturnType<typeof deckMesh>;
   lines: ReturnType<typeof suspensionLines>;
-  pilot: ReturnType<typeof deckMesh>;
-  pilotLines: ReturnType<typeof deckMesh>;
+  cockpitPod: ReturnType<typeof deckMesh>;
+  pilotBody: ReturnType<typeof deckMesh>;
 } | null = null;
 
 function gliderGeometry() {
@@ -288,8 +258,8 @@ function gliderGeometry() {
     canopy: deckMesh(canopyMesh()),
     canopyAccent: deckMesh(canopyAccentMesh()),
     lines: suspensionLines(),
-    pilot: deckMesh(pilotMesh()),
-    pilotLines: deckMesh(lineMesh()),
+    cockpitPod: deckMesh(cockpitPodMesh()),
+    pilotBody: deckMesh(pilotBodyMesh()),
   };
   return cachedGliderGeometry;
 }
@@ -324,27 +294,73 @@ type LineDatum = {
   color?: [number, number, number, number];
 };
 
+/** Turns body-frame points into map positions on one drawn glider. */
+function placeOn(pose: ScaledPose) {
+  const [lng, lat, altitude] = pose.position;
+  const metresPerDegreeLng = metersPerDegreeLongitude(lat);
+  return (point: [number, number, number]): [number, number, number] => {
+    const [east, north, up] = bodyToLocal(
+      [point[0] * pose.enlargement, point[1] * pose.enlargement, point[2] * pose.enlargement],
+      pose.headingDeg,
+      pose.bankDeg,
+      pose.pitchDeg,
+    );
+    return [
+      lng + east / metresPerDegreeLng,
+      lat + north / METERS_PER_DEGREE_LATITUDE,
+      altitude + up,
+    ];
+  };
+}
+
 function gliderLineData(positions: ScaledPose[]): LineDatum[] {
   const { lines } = gliderGeometry();
-  return positions.flatMap((item) => {
-    const [lng, lat, altitude] = item.position;
-    const metresPerDegreeLng = metersPerDegreeLongitude(lat);
-    const place = (point: [number, number, number]): [number, number, number] => {
-      const [east, north, up] = bodyToLocal(
-        [point[0] * item.enlargement, point[1] * item.enlargement, point[2] * item.enlargement],
-        item.headingDeg,
-        item.bankDeg,
-        item.pitchDeg,
-      );
-      return [
-        lng + east / metresPerDegreeLng,
-        lat + north / METERS_PER_DEGREE_LATITUDE,
-        altitude + up,
-      ];
-    };
-    return lines.map(([riser, attachment]) => ({
-      source: place(riser),
-      target: place(attachment),
+  return positions.flatMap((pose) => {
+    const place = placeOn(pose);
+    return lines.map(({ from, to }) => ({ source: place(from), target: place(to) }));
+  });
+}
+
+type ScreenLine = {
+  path: [[number, number, number], [number, number, number]];
+  color: [number, number, number, number];
+};
+
+type CockpitLine = ScreenLine & { width: number };
+
+/**
+ * PathLayer props for a line of constant width on screen at any distance.
+ *
+ * deck.gl's other "pixel" widths hold only at the camera's focal distance. In
+ * Pilot view that is a few metres, so lines at the pilot's hands would swell to
+ * ropes and airspace kilometres off would thin to nothing. A billboarded path
+ * keeps its width, but multiplied by the focal length in screen heights, which
+ * `widthScale` cancels.
+ */
+function screenLine(verticalFovDeg = MAP_VERTICAL_FOV_DEG) {
+  return {
+    antialiasing: true,
+    billboard: true,
+    parameters: { depthWriteEnabled: false },
+    widthScale: 2 * Math.tan(degreesToRadians(verticalFovDeg / 2)),
+    widthUnits: "pixels" as const,
+  };
+}
+
+function cockpitLineStyle({ row, stage }: SuspensionLine): Pick<CockpitLine, "color" | "width"> {
+  if (stage === "gallery") return { color: [215, 224, 235, 135], width: 1 };
+  if (row === "a") return { color: [215, 72, 62, 200], width: 1.4 };
+  if (row === "brake") return { color: [234, 179, 8, 220], width: 1.4 };
+  return { color: [48, 56, 68, 215], width: 1.4 };
+}
+
+function cockpitLineData(positions: ScaledPose[]): CockpitLine[] {
+  const { lines } = gliderGeometry();
+  return positions.flatMap((pose) => {
+    const place = placeOn(pose);
+    return lines.map((line) => ({
+      path: [place(line.from), place(line.to)],
+      ...cockpitLineStyle(line),
     }));
   });
 }
@@ -1278,6 +1294,53 @@ export function buildThermalLayers({
   return { layers, beacons };
 }
 
+/** Ribs up a prism's walls: one at every corner, and one for each stretch of
+ *  curve that has turned as far, so an arc keeps an even dozen or so. */
+function verticalEdges(prism: AirspacePrism): ScreenLine[] {
+  const { bottomRing, topRing } = prism;
+  const [first] = bottomRing;
+  const last = bottomRing.at(-1);
+  if (!first || !last) return [];
+  const count =
+    first[0] === last[0] && first[1] === last[1] ? bottomRing.length - 1 : bottomRing.length;
+  if (count < 3) return [];
+
+  const eastScale = Math.cos(degreesToRadians(first[1]));
+  const ahead = Array.from({ length: count }, (_, index) => {
+    const [lng, lat] = bottomRing[index];
+    const next = bottomRing[(index + 1) % count];
+    const east = (next[0] - lng) * eastScale;
+    const north = next[1] - lat;
+    return { bearing: radiansToDegrees(Math.atan2(east, north)), length: Math.hypot(east, north) };
+  });
+  // A coastline or river border turns sharply at every vertex; spacing the ribs
+  // keeps such a wall from filling in.
+  const minSpacing =
+    ahead.reduce((sum, { length }) => sum + length, 0) / AIRSPACE_MAX_EDGES_PER_PRISM;
+  const color: [number, number, number, number] = [
+    prism.lineColor[0],
+    prism.lineColor[1],
+    prism.lineColor[2],
+    AIRSPACE_EDGE_ALPHA,
+  ];
+  const edges: ScreenLine[] = [];
+  let turned = 0;
+  let travelled = Infinity;
+  for (let index = 0; index < count; index += 1) {
+    const before = ahead[(index + count - 1) % count];
+    const turn = shortestArcDelta(before.bearing, ahead[index].bearing);
+    turned += turn;
+    const isCorner = Math.abs(turn) >= AIRSPACE_CORNER_DEG;
+    if ((isCorner || Math.abs(turned) >= AIRSPACE_CURVE_STEP_DEG) && travelled >= minSpacing) {
+      edges.push({ path: [bottomRing[index], topRing[index]], color });
+      turned = 0;
+      travelled = 0;
+    }
+    travelled += ahead[index].length;
+  }
+  return edges;
+}
+
 /** 3D extruded airspace volumes & optional 12,500 ft Class B ceiling sheet built from @azohra/xc.airspace prisms. */
 export function buildAirspaceLayers({
   bounds,
@@ -1323,8 +1386,9 @@ export function buildAirspaceLayers({
         })
       : []);
 
-  const { PathLayer, PolygonLayer, SolidPolygonLayer } = bundle;
+  const { PathLayer, PolygonLayer, SolidPolygonLayer, TextLayer } = bundle;
   const layers: Layer[] = [];
+  const outline = screenLine();
 
   const volumePrisms = prisms.filter((p) => p.category !== "national_park");
   const parkPrisms = prisms.filter((p) => p.category === "national_park");
@@ -1349,6 +1413,14 @@ export function buildAirspaceLayers({
       }
     : undefined;
 
+  // Picking is what lights up the hovered volume, with or without a listener.
+  const hover = {
+    autoHighlight: true,
+    highlightColor: AIRSPACE_HIGHLIGHT,
+    pickable: true,
+    onHover: handleHover,
+  };
+
   if (volumePrisms.length > 0) {
     layers.push(
       new PolygonLayer<AirspacePrism>({
@@ -1362,24 +1434,31 @@ export function buildAirspaceLayers({
         getElevation: (item) => item.heightM,
         getFillColor: (item) => item.fillColor,
         parameters: { cullMode: "none", depthWriteEnabled: false },
-        pickable: Boolean(onHoverAirspace),
-        onHover: handleHover,
+        ...hover,
       }),
       new PathLayer<AirspacePrism>({
         id: "flight-airspace-top-lines",
         data: volumePrisms,
         getPath: (item) => item.topRing,
         getColor: (item) => item.lineColor,
-        getWidth: 1.4,
-        widthUnits: "pixels",
+        getWidth: 1.8,
+        ...outline,
       }),
       new PathLayer<AirspacePrism>({
         id: "flight-airspace-bottom-lines",
         data: volumePrisms,
         getPath: (item) => item.bottomRing,
-        getColor: (item) => [item.lineColor[0], item.lineColor[1], item.lineColor[2], 125],
+        getColor: (item) => [item.lineColor[0], item.lineColor[1], item.lineColor[2], 145],
         getWidth: 1.1,
-        widthUnits: "pixels",
+        ...outline,
+      }),
+      new PathLayer<ScreenLine>({
+        id: "flight-airspace-vertical-edges",
+        data: volumePrisms.flatMap(verticalEdges),
+        getColor: (edge) => edge.color,
+        getPath: (edge) => edge.path,
+        getWidth: 1.1,
+        ...outline,
       }),
     );
   }
@@ -1396,8 +1475,7 @@ export function buildAirspaceLayers({
         getElevation: (item) => item.heightM,
         getFillColor: (item) => item.fillColor,
         parameters: { cullMode: "none", depthWriteEnabled: false },
-        pickable: Boolean(onHoverAirspace),
-        onHover: handleHover,
+        ...hover,
       }),
       new PathLayer<AirspacePrism>({
         id: "flight-airspace-parks-border",
@@ -1405,7 +1483,7 @@ export function buildAirspaceLayers({
         getPath: (item) => item.topRing,
         getColor: (item) => item.lineColor,
         getWidth: 2.0,
-        widthUnits: "pixels",
+        ...outline,
       }),
     );
   }
@@ -1428,8 +1506,38 @@ export function buildAirspaceLayers({
         data: [sheet],
         getPath: (item) => item.perimeter,
         getColor: (item) => item.lineColor,
-        getWidth: 1.5,
-        widthUnits: "pixels",
+        getWidth: 1.8,
+        ...outline,
+      }),
+      new PathLayer<ClassBCeilingSheet["lattice"][number]>({
+        id: "flight-airspace-class-b-lattice",
+        data: sheet.lattice,
+        getColor: [sheet.lineColor[0], sheet.lineColor[1], sheet.lineColor[2], 70],
+        getPath: (segment) => segment,
+        getWidth: 1,
+        ...outline,
+      }),
+      new TextLayer<[number, number, number]>({
+        id: "flight-airspace-class-b-labels",
+        // One per corner, so whichever is in view names the sheet.
+        data: sheet.perimeter.slice(0, 4),
+        background: true,
+        backgroundBorderRadius: 3,
+        backgroundPadding: [5, 2],
+        billboard: true,
+        characterSet: TELEMETRY_CHARACTER_SET,
+        fontWeight: 700,
+        getAlignmentBaseline: "bottom",
+        getBackgroundColor: [22, 20, 48, 205],
+        getBorderColor: sheet.lineColor,
+        getBorderWidth: 1,
+        getColor: [224, 231, 255],
+        getPixelOffset: [0, -6],
+        getPosition: (corner) => corner,
+        getSize: 11,
+        getText: () => sheet.label,
+        getTextAnchor: "middle",
+        sizeUnits: "pixels",
       }),
     );
   }
@@ -1975,7 +2083,7 @@ export function gliderShadows(
   const reach = 1 / Math.tan((sun.elevationDeg * Math.PI) / 180);
   const away = [-Math.sin(azimuth) * reach, -Math.cos(azimuth) * reach];
   for (const pose of poses) {
-    if (pose.isGhost || pose.enlargement > DETAIL_ENLARGEMENT) continue;
+    if (pose.isGhost || pose.enlargement > SHADOW_MAX_ENLARGEMENT) continue;
     const [longitude, latitude, altitude] = pose.position;
     const metresPerDegreeLng = metersPerDegreeLongitude(latitude);
     const at = (east: number, north: number): [number, number] => [
@@ -2501,56 +2609,56 @@ export function buildReplayLayers({
     onHover: (info: { object?: unknown }) => onPilotHover(Boolean(info.object)),
     pickable: true,
   };
+  const outside = livePositions.filter((pose) => !inHarness(pose));
+  const gliderMesh = (
+    id: string,
+    data: ScaledPose[],
+    mesh: ReturnType<typeof deckMesh>,
+    props: Partial<ConstructorParameters<typeof SimpleMeshLayer<ScaledPose>>[0]> = {},
+  ) =>
+    new SimpleMeshLayer<ScaledPose>({
+      id,
+      data,
+      getColor: [226, 228, 232],
+      getOrientation: orientation,
+      getPosition: (item) => item.position,
+      getScale: (item) => [item.enlargement, item.enlargement, item.enlargement],
+      mesh,
+      ...props,
+    });
+  const geometry = gliderGeometry();
   const gliderLayers: Layer[] = [
+    gliderMesh("flight-gliders-canopy", livePositions, geometry.canopy, {
+      getColor: (item: ScaledPose) => item.color,
+      material: CLOTH,
+      ...pick,
+    }),
+    gliderMesh("flight-gliders-canopy-accent", livePositions, geometry.canopyAccent, {
+      getColor: [240, 236, 226],
+      material: CLOTH,
+      ...pick,
+    }),
+    gliderMesh("flight-gliders-cockpit", livePositions, geometry.cockpitPod),
+    gliderMesh("flight-gliders-pilot", outside, geometry.pilotBody),
+    // Translucent lines blend with the wing behind them, so they draw after it.
     new LineLayer<LineDatum>({
       id: "flight-gliders-lines",
-      data: gliderLineData(
-        livePositions.filter((pose) => pose.enlargement <= DETAIL_ENLARGEMENT && !inHarness(pose)),
-      ),
+      data: gliderLineData(outside.filter((pose) => pose.enlargement <= LINES_MAX_ENLARGEMENT)),
+      antialiasing: true,
       getColor: [36, 40, 48, 170],
       getSourcePosition: (line) => line.source,
       getTargetPosition: (line) => line.target,
       getWidth: 1.25,
+      parameters: { depthWriteEnabled: false },
       widthUnits: "pixels",
     }),
-    new SimpleMeshLayer<ScaledPose>({
-      id: "flight-gliders-canopy",
-      data: livePositions,
-      getColor: (item) => item.color,
-      getOrientation: orientation,
-      getPosition: (item) => item.position,
-      material: CLOTH,
-      mesh: gliderGeometry().canopy,
-      getScale: (item) => [item.enlargement, item.enlargement, item.enlargement],
-      ...pick,
-    }),
-    new SimpleMeshLayer<ScaledPose>({
-      id: "flight-gliders-canopy-accent",
-      data: livePositions,
-      getColor: [240, 236, 226],
-      getOrientation: orientation,
-      getPosition: (item) => item.position,
-      material: CLOTH,
-      mesh: gliderGeometry().canopyAccent,
-      getScale: (item) => [item.enlargement, item.enlargement, item.enlargement],
-      ...pick,
-    }),
-    new SimpleMeshLayer<ScaledPose>({
-      id: "flight-gliders-pilot",
-      data: livePositions.filter((pose) => !inHarness(pose)),
-      getColor: [226, 228, 232],
-      getOrientation: orientation,
-      getPosition: (item) => item.position,
-      mesh: gliderGeometry().pilot,
-      getScale: (item) => [item.enlargement, item.enlargement, item.enlargement],
-    }),
-    new SimpleMeshLayer<ScaledPose>({
-      id: "flight-gliders-pilot-lines",
-      data: livePositions.filter(inHarness),
-      getColor: [226, 228, 232],
-      getOrientation: orientation,
-      getPosition: (item) => item.position,
-      mesh: gliderGeometry().pilotLines,
+    new PathLayer<CockpitLine>({
+      id: "flight-gliders-cockpit-lines",
+      data: cockpitLineData(livePositions.filter(inHarness)),
+      getColor: (line) => line.color,
+      getPath: (line) => line.path,
+      getWidth: (line) => line.width,
+      ...screenLine(camera.verticalFovDeg),
     }),
   ];
 
@@ -2741,6 +2849,13 @@ export function buildReplayLayers({
     (layers ?? []).map((layer) => layer.clone({ visible }) as Layer);
 
   const sitesVisible = overlays.sites && !inFpv;
+  const airspaceProps = {
+    visible: overlays.airspace,
+    widthScale: screenLine(camera.verticalFovDeg).widthScale,
+    // In the harness the pilot may be inside the volume under the pointer, and
+    // lighting it up would wash out the whole view.
+    ...(inFpv ? { autoHighlight: false } : {}),
+  };
   const reservedForSites = [...pilotLabelBoxes, ...tetherLabelBoxes, ...thermalBeaconBoxes];
   const siteLayers = staticLayers.siteLayers.map((layer) => {
     const pins = sitePinsByLayer.get(layer);
@@ -2752,7 +2867,7 @@ export function buildReplayLayers({
   });
 
   return [
-    ...withVisibility(staticLayers.airspaceLayers, overlays.airspace),
+    ...staticLayers.airspaceLayers.map((layer) => layer.clone(airspaceProps) as Layer),
     ...withVisibility(staticLayers.reachContourLayers, Boolean(overlays.reachContours) && !inFpv),
     ...withVisibility(staticLayers.towRoadLayers, Boolean(overlays.towRoads) && !inFpv),
     ...withVisibility(staticLayers.plannedRouteLayers, Boolean(overlays.plannedRoute) && !inFpv),

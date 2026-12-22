@@ -3,13 +3,15 @@ export {
   bodyToLocal,
   canopyAccentMesh,
   canopyMesh,
+  cockpitPodMesh,
   gliderOrientation,
   gliderSilhouette,
-  lineMesh,
-  pilotMesh,
+  pilotBodyMesh,
   pitchDeg,
   suspensionLines,
   type GliderMesh,
+  type SuspensionLine,
+  type SuspensionLineRow,
   type Vector,
 } from "./glider-mesh.js";
 

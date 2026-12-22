@@ -1,6 +1,9 @@
 import { normalizeDegrees } from "@azohra/meteo.core";
 import { describe, expect, it } from "vitest";
 import {
+  PILOT_EYES,
+  PILOT_LOOK_AHEAD_M,
+  PILOT_PITCH_DEFAULT_DEG,
   cameraOverlayScale,
   cameraScaleForWheel,
   createCameraController,
@@ -8,7 +11,7 @@ import {
   smoothTowards,
 } from "../src/cameras.js";
 import { haversineDistanceKm, shortestArcDelta } from "../src/geo.js";
-import { bankDeg } from "../src/kinematics.js";
+import { bankDeg, bodyToLocal, pitchDeg } from "../src/kinematics.js";
 import type { CameraPose, PilotFrame } from "../src/types.js";
 
 function frame(overrides: Partial<PilotFrame> = {}): PilotFrame {
@@ -145,7 +148,7 @@ describe("orbit camera", () => {
 });
 
 describe("fpv camera", () => {
-  it("positions near the pilot looking ahead along heading and banks in the turn direction", () => {
+  it("positions near the pilot looking ahead along heading and rolls a share of the bank", () => {
     const controller = createCameraController("fpv");
     const level = frame({ headingDeg: 90 });
     controller.reset(basePose, level);
@@ -160,15 +163,105 @@ describe("fpv camera", () => {
     controller.reset(basePose, turning);
     const rightTurn = controller.update(turning, 0.05, basePose)!;
     const expectedBank = bankDeg(turning.speedKmh, turning.turnRateDegS);
-    expect(rightTurn.roll).toBeCloseTo(expectedBank, 0);
+    expect(rightTurn.roll).toBeCloseTo(expectedBank * 0.28, 0);
     expect(Math.abs(shortestArcDelta(40, rightTurn.bearing))).toBeLessThan(1);
 
-    const leftTurn = controller.update(
-      frame({ headingDeg: 40, turnRateDegS: -18 }),
-      0.05,
-      basePose,
-    )!;
-    expect(leftTurn.roll).toBeCloseTo(-expectedBank, 0);
+    const left = frame({ headingDeg: 40, turnRateDegS: -18 });
+    controller.reset(basePose, left);
+    expect(controller.update(left, 0.05, basePose)!.roll).toBeCloseTo(-expectedBank * 0.28, 0);
+
+    const spiral = frame({ speedKmh: 80, turnRateDegS: 90 });
+    controller.reset(basePose, spiral);
+    expect(controller.update(spiral, 0.05, basePose)!.roll).toBeLessThanOrEqual(16);
+  });
+
+  it("eases the gaze into a turn while the eyes stay fixed in the harness", () => {
+    const controller = createCameraController("fpv");
+    const level = frame({ headingDeg: 90 });
+    controller.reset(basePose, level);
+    controller.update(level, 1 / 60, basePose);
+
+    const turning = frame({ headingDeg: 100, turnRateDegS: 18, varioMs: 3 });
+    const bank = bankDeg(turning.speedKmh, turning.turnRateDegS);
+    const eyes = bodyToLocal(PILOT_EYES, 100, bank, pitchDeg(3, turning.speedKmh));
+    let previousRoll = 0;
+    let previousBearing = 90;
+    let pose: CameraPose | null = null;
+    for (let step = 0; step < 240; step += 1) {
+      pose = controller.update(turning, 1 / 60, basePose)!;
+      expect(pose.roll! - previousRoll).toBeGreaterThanOrEqual(-1e-9);
+      expect(pose.roll! - previousRoll).toBeLessThan(0.5);
+      expect(Math.abs(pose.bearing - previousBearing)).toBeLessThan(1);
+      previousRoll = pose.roll!;
+      previousBearing = pose.bearing;
+      const [lng, lat, altitudeM] = pose.position!;
+      expect(altitudeM - turning.altitudeM).toBeCloseTo(eyes[2], 6);
+      expect(metersBetween([lng, lat], turning.lngLat)).toBeCloseTo(
+        Math.hypot(eyes[0], eyes[1]),
+        2,
+      );
+    }
+    expect(pose!.roll).toBeCloseTo(bank * 0.28, 0);
+
+    controller.reset(basePose, level);
+    expect(controller.update(level, 1 / 60, basePose)!.roll).toBeCloseTo(0, 6);
+  });
+
+  it("keeps the gaze inside the harness when fast playback spins the pilot", () => {
+    const controller = createCameraController("fpv");
+    for (let step = 0; step < 200; step += 1) {
+      const headingDeg = (step * 40) % 360;
+      const pose = controller.update(frame({ headingDeg }), 1 / 60, basePose)!;
+      expect(Math.abs(shortestArcDelta(headingDeg, pose.bearing))).toBeLessThanOrEqual(15.01);
+    }
+  });
+
+  it("looks 8 m ahead at most, and nearer in a wide view so the risers never clip", () => {
+    const controller = createCameraController("fpv");
+    const level = frame();
+    controller.rotate!(0, -40);
+    const pose = controller.update(level, 0.05, basePose)!;
+    const across = metersBetween([pose.position![0], pose.position![1]], pose.center);
+    const lookAhead = Math.hypot(across, pose.position![2] - pose.targetAltitudeM!);
+    expect(lookAhead * 0.04 * Math.tan((pose.verticalFovDeg! * Math.PI) / 360)).toBeCloseTo(
+      0.13,
+      3,
+    );
+    expect(pose.clampTargetToGround).toBe(false);
+
+    controller.scale!(0.01);
+    controller.rotate!(0, 40);
+    const narrow = controller.update(level, 0.05, basePose)!;
+    expect(narrow.verticalFovDeg).toBeCloseTo(40, 6);
+    const narrowAcross = metersBetween([narrow.position![0], narrow.position![1]], narrow.center);
+    expect(Math.hypot(narrowAcross, narrow.position![2] - narrow.targetAltitudeM!)).toBeCloseTo(
+      PILOT_LOOK_AHEAD_M,
+      2,
+    );
+  });
+
+  it("recenters the head smoothly, and at once under reduced motion", () => {
+    const controller = createCameraController("fpv");
+    const level = frame({ headingDeg: 90 });
+    controller.rotate!(80, 30);
+    controller.recenter!();
+    controller.update(level, 1 / 60, basePose);
+    expect(controller.look!().bearingOffsetDeg).toBeGreaterThan(40);
+    expect(controller.look!().bearingOffsetDeg).toBeLessThan(80);
+    for (let step = 0; step < 90; step += 1) controller.update(level, 1 / 60, basePose);
+    expect(controller.look!()).toEqual({ bearingOffsetDeg: 0, pitchDeg: PILOT_PITCH_DEFAULT_DEG });
+
+    controller.rotate!(80, 0);
+    controller.recenter!();
+    controller.rotate!(1, 0);
+    controller.update(level, 1, basePose);
+    expect(controller.look!().bearingOffsetDeg).toBe(81);
+
+    const still = createCameraController("fpv", { reducedMotion: true });
+    still.rotate!(80, 30);
+    still.recenter!();
+    still.update(level, 1 / 60, basePose);
+    expect(still.look!().bearingOffsetDeg).toBe(0);
   });
 
   it("keeps bearing unwrapped across north and preserves manual look/zoom across seek", () => {
@@ -195,13 +288,13 @@ describe("fpv camera", () => {
     expect(pose.verticalFovDeg).toBeLessThan(baseline.verticalFovDeg!);
   });
 
-  it("places eyes at forward visor eye-line above the harness clear of the chest", () => {
+  it("places the eyes above and behind the cockpit", () => {
     const controller = createCameraController("fpv");
     const level = frame({ headingDeg: 90 });
     controller.reset(basePose, level);
     const pose = controller.update(level, 0.05, basePose)!;
 
-    expect(pose.position![2] - level.altitudeM).toBeCloseTo(0.8, 4);
+    expect(pose.position![2] - level.altitudeM).toBeCloseTo(PILOT_EYES[2], 4);
     expect(metersBetween([pose.position![0], pose.position![1]], level.lngLat)).toBeLessThan(0.5);
     expect(pose.pitch).toBeCloseTo(88, 4);
   });
