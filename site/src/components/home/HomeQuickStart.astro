@@ -8,13 +8,13 @@ import SectionHeader from "./SectionHeader.astro";
       eyebrow="TypeScript"
       title="Parse a flight log or mount a 3D replay"
       titleId="home-code-title"
-      intro="Core and airspace have no DOM dependencies, so the same calls work in CLI scripts, Cloudflare Workers, and browsers. Replay mounts onto any container element."
+      intro="Parse, score, and audit a track with plain function calls in Node, Workers, or the browser. Mount FlightReplayScene onto an HTML container to render it in 3D with keyless terrain and basemaps."
     />
 
     <div class="code-grid">
       <div class="code-panel">
         <div class="code-panel__bar">
-          <span class="code-panel__title">IGC parse, XContest score &amp; airspace audit</span>
+          <span class="code-panel__title">Parse, score, and audit an IGC file</span>
           <span class="code-panel__pkg">@azohra/xc.core · @azohra/xc.airspace</span>
         </div>
         <pre><code>{`import { auditTrackCompliance, parseOpenAir } from "@azohra/xc.airspace";
@@ -28,6 +28,8 @@ const stats = computeGlideStats(analysis, parsed.track);
 const routes = solveXcRoutes("flight-1", igcText);
 const airspace = parseOpenAir(openAirText);
 const report = auditTrackCompliance(parsed.track, airspace, {
+  hasGRecord: parsed.metadata.hasGRecord,
+  gRecordLineCount: parsed.metadata.gRecordLineCount,
   xcOverlay: routes.best,
 });`}</code></pre>
       </div>
@@ -37,7 +39,7 @@ const report = auditTrackCompliance(parsed.track, airspace, {
           <span class="code-panel__title">Mount a 3D replay with open tiles</span>
           <span class="code-panel__pkg">@azohra/xc.replay/scene</span>
         </div>
-        <pre><code>{`import { createReplay, createReplayClock } from "@azohra/xc.core";
+        <pre><code>{`import { createReplay, createReplayClock, pilotColorAt } from "@azohra/xc.core";
 import { FlightReplayScene, createOpenStyleProvider } from "@azohra/xc.replay/scene";
 
 const replay = createReplay([{ summary: parsed.summary, file: parsed.track }]);
@@ -54,7 +56,7 @@ const scene = new FlightReplayScene({
     cameraMode: "orbit",
     cameraResetToken: 0,
     clock,
-    colorFor: () => "#0f7490",
+    colorFor: () => pilotColorAt(0),
     followId: parsed.summary.id,
     onFollowPilot: () => {},
     onSeek: (tMs) => clock.seek(tMs),

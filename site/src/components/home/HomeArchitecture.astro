@@ -6,16 +6,16 @@ import SectionHeader from "./SectionHeader.astro";
   <div class="section-inner">
     <SectionHeader
       eyebrow="Pipeline"
-      title="From flight files and OpenAir to 3D replay"
+      title="From flight logs and airspace files to 3D replay"
       titleId="home-arch-title"
-      intro="Flight logs and airspace files pass through core and airspace into 3D replay, and sit cleanly beside @azohra/meteo.briefing forecast charts on a club or pilot site."
+      intro="IGC flight logs and OpenAir or GeoJSON airspace files pass through @azohra/xc.core and @azohra/xc.airspace into @azohra/xc.replay. On a club site, the replay pairs beside @azohra/meteo.briefing forecast charts."
     />
 
     <div
       class="home-path__scroll"
       role="region"
       tabindex="0"
-      aria-label="Scrollable diagram showing how IGC logs and OpenAir airspace move through xc.core, xc.airspace, and xc.replay alongside meteo.briefing"
+      aria-label="Scrollable diagram showing how IGC logs and OpenAir airspace move through @azohra/xc.core, @azohra/xc.airspace, and @azohra/xc.replay alongside @azohra/meteo.briefing"
     >
       <svg viewBox="0 0 920 264" role="img" aria-labelledby="xc-arch-title xc-arch-desc">
         <title id="xc-arch-title">xc by Azohra data flow</title>
@@ -24,8 +24,8 @@ import SectionHeader from "./SectionHeader.astro";
           2: @azohra/xc.core parses tracks, analyzes thermals and glides, scores XContest routes,
           and exports XCTrack or SeeYou task files; @azohra/xc.airspace parses OpenAir, indexes
           clearances, builds 3D prisms, and audits track compliance. Stage 3: @azohra/xc.replay
-          renders 3D tracks, gliders, and airspace prisms on MapLibre GL and deck.gl, pairing
-          optionally with @azohra/meteo.briefing Meteograms.
+          renders 3D tracks, gliders, and airspace prisms on MapLibre GL and deck.gl, optionally
+          beside @azohra/meteo.briefing Meteograms.
         </desc>
 
         <defs>
@@ -47,7 +47,7 @@ import SectionHeader from "./SectionHeader.astro";
           1. Inputs
         </text>
         <text x="310" y="22" class="hp-stage">
-          2. Analysis &amp; airspace
+          2. Analysis and airspace
         </text>
         <text x="650" y="22" class="hp-stage">
           3. Browser replay
@@ -59,7 +59,7 @@ import SectionHeader from "./SectionHeader.astro";
           IGC flight logs
         </text>
         <text x="34" y="79" class="hp-sub hp-mono">
-          .igc · .xctsk · .cup
+          .igc (GNSS and baro)
         </text>
         <text x="34" y="99" class="hp-note">
           XCTrack, SeeYou, Flymaster,
@@ -73,7 +73,7 @@ import SectionHeader from "./SectionHeader.astro";
           Airspace files
         </text>
         <text x="34" y="191" class="hp-sub hp-mono">
-          OpenAir (.air) · GeoJSON
+          OpenAir (.air, .txt) · GeoJSON
         </text>
         <text x="34" y="211" class="hp-note">
           Class B/C/D/E, CYR/CYD,
@@ -131,10 +131,10 @@ import SectionHeader from "./SectionHeader.astro";
           MapLibre GL + deck.gl
         </text>
         <text x="666" y="122" class="hp-out hp-mono">
-          ▸ 3D gliders &amp; full-res tracks
+          ▸ Banking gliders and tracks
         </text>
         <text x="666" y="142" class="hp-out hp-mono">
-          ▸ Airspace prisms &amp; cameras
+          ▸ Airspace prisms and cameras
         </text>
         <text x="666" y="162" class="hp-out hp-mono">
           ▸ Web Audio variometer

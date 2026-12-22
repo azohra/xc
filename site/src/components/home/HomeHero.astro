@@ -4,12 +4,11 @@ import { GITHUB_URL } from "../../lib/nav";
 
 <section class="home-hero" aria-labelledby="home-title">
   <div class="home-hero__copy">
-    <h1 id="home-title">Open cross-country tools for free flight</h1>
+    <h1 id="home-title">Read flight logs, check airspace, and replay in 3D</h1>
     <p class="home-hero__lede">
-      xc by Azohra is three TypeScript packages for reading IGC flight logs, checking 3D airspace,
-      and replaying flights on MapLibre GL and deck.gl. Core and airspace run in Node, Web Workers,
-      and browsers; replay runs in the browser alongside{" "}
-      <a href="https://meteo.azohra.com">meteo.azohra.com</a> forecasts.
+      Open-source TypeScript packages that parse IGC flight logs, score cross-country routes, audit
+      3D airspace, and replay flights in the browser. Use them in your own club logbook or beside{" "}
+      <a href="https://meteo.azohra.com">meteo by Azohra</a> forecasts.
     </p>
     <nav class="home-hero__actions" aria-label="Start with xc by Azohra">
       <a class="home-hero__action home-hero__action--primary" href="/playground/">
@@ -35,7 +34,7 @@ import { GITHUB_URL } from "../../lib/nav";
         class="hero-card__svg"
         viewBox="0 0 360 176"
         role="img"
-        aria-label="Flight barogram showing three thermal climbs staying underneath a 3,200 m Class C airspace shelf between launch and landing"
+        aria-label="Flight barogram showing three thermal climbs staying underneath a 3,200 m MSL Class C airspace shelf between launch and landing"
       >
         <!-- altitude grid -->
         <line x1="32" y1="24" x2="346" y2="24" class="hc-grid" />
@@ -46,7 +45,7 @@ import { GITHUB_URL } from "../../lib/nav";
         <!-- Class C airspace shelf above track -->
         <rect x="172" y="14" width="136" height="24" rx="3" class="hc-airspace" />
         <text x="240" y="29.5" text-anchor="middle" class="hc-airspace-label">
-          CLASS C · 3200 m
+          CLASS C · 3,200 m MSL
         </text>
 
         <!-- terrain silhouette -->
@@ -105,13 +104,13 @@ import { GITHUB_URL } from "../../lib/nav";
           <dd>+2.3 m/s</dd>
         </div>
         <div>
-          <dt>Peak alt</dt>
+          <dt>Peak alt (MSL)</dt>
           <dd>3,050 m</dd>
         </div>
       </dl>
     </div>
     <figcaption>
-      Drop an <code>.igc</code> file or replay the sample flight in 3D in the{" "}
+      Schematic of the sample flight. Replay it in 3D or drop your own <code>.igc</code> file in the{" "}
       <a href="/playground/">playground</a>.
     </figcaption>
   </figure>

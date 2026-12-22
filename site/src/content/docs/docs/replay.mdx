@@ -1,10 +1,10 @@
 ---
 title: "@azohra/xc.replay"
-description: Browser 3D flight replay built on MapLibre GL and deck.gl with full-resolution tracks, banking glider meshes, airspace prisms, keyless basemaps, and Web Audio vario.
+description: Browser 3D flight replay built on MapLibre GL and deck.gl with full-resolution tracks, banking glider meshes, airspace prisms, keyless basemaps, and Web Audio variometer synthesis.
 ---
 
-`@azohra/xc.replay` renders interactive 3D flight replays in the browser on top
-of MapLibre GL terrain and interleaved deck.gl layers.
+`@azohra/xc.replay` renders interactive 3D flight replays in the browser on
+MapLibre GL terrain and interleaved deck.gl layers.
 
 ```sh
 pnpm add @azohra/xc.replay maplibre-gl
@@ -24,13 +24,13 @@ MapLibre controls and attribution render properly.
 
 ## Mounting `FlightReplayScene`
 
-By default `FlightReplayScene` uses `createOpenStyleProvider()`, which needs no
-API keys:
+By default, `FlightReplayScene` uses `createOpenStyleProvider()`, which needs
+no API keys:
 
-- **Terrain**: AWS Elevation Tiles (Mapzen Terrarium DEM).
+- **Terrain**: AWS Elevation Tiles (Mapzen Terrarium digital elevation model).
 - **Basemaps** (`OPEN_REPLAY_MAP_STYLES`): `satellite` (Esri World Imagery plus
-  Esri reference labels), `terrain` (Esri World Topo), `streets` (OpenFreeMap
-  Liberty), and `positron` (OpenFreeMap Positron).
+  Esri World Boundaries and Places labels), `terrain` (Esri World Topo),
+  `streets` (OpenFreeMap Liberty), and `positron` (OpenFreeMap Positron).
 
 When you have a MapTiler key or regional LiDAR Terrarium tiles, pass
 `createMaptilerStyleProvider({ apiKey, regionalTerrain })` or implement
@@ -38,10 +38,10 @@ When you have a MapTiler key or regional LiDAR Terrarium tiles, pass
 
 If your viewer docks a playback bar or barogram at the bottom of the map
 container, pass `bottomOverlay` so `fitBounds` subtracts that dock height from
-its padding and keeps tracks above the controls:
+its padding and keeps tracks clear of the controls:
 
 ```ts
-import { createReplay, createReplayClock } from "@azohra/xc.core";
+import { createReplay, createReplayClock, pilotColorAt } from "@azohra/xc.core";
 import {
   FlightReplayScene,
   createOpenStyleProvider,
@@ -63,7 +63,7 @@ const scene = new FlightReplayScene({
     cameraMode: "free",
     cameraResetToken: 0,
     clock,
-    colorFor: () => "#0f7490",
+    colorFor: () => pilotColorAt(0),
     followId: parsed.summary.id,
     onFollowPilot: () => {},
     onSeek: (tMs) => clock.seek(tMs),
@@ -85,18 +85,19 @@ hidden tab becomes visible, and `scene.dispose()` on unmount.
 ## Rendering details
 
 - **Full-resolution binary tracks**: tracks are packed into typed GPU buffers
-  so long cross-country flights keep every circling thermal turn sharp without
-  rebuilding layers each frame.
+  so long cross-country flights keep circling turns sharp without rebuilding
+  layers each frame.
 - **Banking glider meshes**: procedural paraglider canopy, suspension lines,
   and pilot meshes bank from `PilotFrame.turnRateDegS`, with screen-space
   minimum scaling (`scalePoses`, `GLIDER_MIN_PX`) so wings remain visible when
   zoomed out.
 - **Five camera modes**: `free`, `chase`, `orbit`, `fpv` (rolled with the
   wing's bank angle), and `top`, driven by `@azohra/xc.core` camera
-  controllers.
+  controllers. Camera transitions respect `prefers-reduced-motion`.
 - **Multi-pilot and ghost comparison**: pass multiple `ReplayEntry` flights to
-  `createReplay`, or mark historical benchmark flights with `isGhost: true`, to
-  compare climbs, glides, and separation (`computeGhostDelta`) side by side.
+  `createReplay` (up to `MAX_COMPARE_FLIGHTS`, 10), or mark benchmark flights
+  with `isGhost: true` (or `ghostTrackToReplayEntry`), to compare climbs,
+  glides, and separation (`computeGhostDelta`) side by side.
 
 ## Web Audio variometer
 
@@ -108,6 +109,8 @@ vario.setEnabled(true);
 vario.update({ airborne: true, playing: true, speed: 1, varioMs: 2.4 });
 ```
 
-`createVarioAudio` synthesizes climb beeps and sink tones directly in the Web
-Audio API with no external audio files and suspends when playback pauses or
-runs above `VARIO_AUDIO_MAX_SPEED`.
+`createVarioAudio` synthesizes climb beeps and sink tones through the Web Audio
+API with no external audio files. It stays off until `setEnabled(true)`,
+silences when playback pauses, the pilot is on the ground, the tab is hidden,
+or speed exceeds `VARIO_AUDIO_MAX_SPEED` (5x), and cleans up listeners when you
+call `vario.dispose()`.

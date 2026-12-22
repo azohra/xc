@@ -3,27 +3,27 @@ title: Pairing with meteo
 description: How club and pilot sites combine @azohra/xc.* flight logs, airspace checks, and 3D replay with @azohra/meteo.briefing forecast charts.
 ---
 
-`xc by Azohra` and [meteo by Azohra](https://meteo.azohra.com) are separate
+xc by Azohra and [meteo by Azohra](https://meteo.azohra.com) are separate
 platforms built for the same flying communities. Both depend on
 `@azohra/meteo.core` for units (`msToKmh`, `degreesToRadians`,
 `radiansToDegrees`, `normalizeDegrees`) and wind-from-direction bearings.
 
-That means wind measured from circling drift in `@azohra/xc.core`
-(`climb.wind.fromDeg`) uses the exact same meteorological convention as wind
-barbs and profiles in `@azohra/meteo.briefing`.
+Wind estimated from circling drift in `@azohra/xc.core` (`climb.wind.fromDeg`)
+uses the same meteorological bearing convention (degrees the wind blows from)
+as wind barbs and profiles in `@azohra/meteo.briefing`.
 
 ## Two places they meet on a club site
 
 1. **Before a flying day (briefing page).** Publish the launch forecast with
    `@azohra/meteo.forecast` and render its Meteogram with
-   `@azohra/meteo.briefing`, then put downloadable `.xctsk` / `.cup` club tasks
-   (`@azohra/xc.core/instruments`) and the day's weekday or weekend OpenAir
-   file (`@azohra/xc.airspace/openair`) on the same page.
+   `@azohra/meteo.briefing`, then put downloadable `.xctsk` and `.cup` club
+   tasks (`@azohra/xc.core/instruments`) and the day's weekday or weekend
+   OpenAir file (`@azohra/xc.airspace/openair`) on the same page.
 2. **After a flying day (debrief page).** Pair the published Meteogram for the
    flight date beside the pilot's parsed IGC barogram, detected thermal climbs,
    airspace compliance audit, and 3D replay (`@azohra/xc.replay`). Pilots can
-   check forecast cloudbase, boundary-layer depth, and winds aloft directly
-   against what their climbs actually delivered.
+   compare forecast cloud base, boundary-layer depth, and winds aloft against
+   their recorded climbs and drift wind.
 
 ## Rendering a forecast Meteogram beside a flight debrief
 
