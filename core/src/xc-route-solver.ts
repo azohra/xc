@@ -4,14 +4,23 @@ import { scoringRules, solver } from "igc-xc-score";
 import { routeTypeLabel } from "./format.js";
 import { haversineDistanceKm } from "./geo.js";
 import { roundTo } from "./math.js";
-import type { XcRouteLeg, XcRouteOverlay, XcRouteTurnpoint } from "./types.js";
+import type { FlightTrackFile, XcRouteLeg, XcRouteOverlay, XcRouteTurnpoint } from "./types.js";
 
 const FALLBACK_ALTITUDE_M = 1500;
+// igc-xc-score throws on shorter flights.
+const MIN_SCORABLE_FIXES = 5;
 export const HPAC_CLOSURE_LIMIT_M = 400;
 
-export type SolveXcOptions = {
+export type SolveXContestOptions = {
   /** Trim pre-launch and post-landing ground fixes (default true). */
   trim?: boolean;
+  /** Score only fixes at or after this UTC time in epoch milliseconds. */
+  startMs?: number;
+  /** Score only fixes at or before this UTC time in epoch milliseconds. */
+  endMs?: number;
+};
+
+export type SolveXcOptions = SolveXContestOptions & {
   /** HPAC/FAI closed-circuit closing gap threshold in metres (default 400). */
   closureLimitM?: number;
 };
@@ -19,7 +28,7 @@ export type SolveXcOptions = {
 export type SolvedXcRoutes = {
   /** Highest-scoring XContest route across all categories. */
   best: XcRouteOverlay | null;
-  /** Straight-line open distance from launch to landing (km). */
+  /** Straight-line open distance from the first to the last fix in the window (km). */
   openDistanceKm: number;
   /** Best Free Distance using up to 3 turnpoints. */
   free3Tp: XcRouteOverlay | null;
@@ -79,11 +88,76 @@ export type XcSolverSolution = {
   time?: number;
 };
 
+function trackToIgcFile(track: FlightTrackFile): IGCParser.IGCFile {
+  return {
+    date: new Date(track.startMs).toISOString().slice(0, 10),
+    numFlight: null,
+    pilot: null,
+    copilot: null,
+    gliderType: null,
+    registration: null,
+    callsign: null,
+    competitionClass: null,
+    site: null,
+    loggerId: null,
+    loggerManufacturer: "Unknown",
+    loggerType: null,
+    firmwareVersion: null,
+    hardwareVersion: null,
+    timezone: null,
+    geoDatum: null,
+    geoDatumAlgorithm: null,
+    geoPressureAlgorithm: null,
+    task: null,
+    fixes: track.seconds.map((second, index) => {
+      const timestamp = track.startMs + second * 1000;
+      return {
+        timestamp,
+        time: new Date(timestamp).toISOString().slice(11, 19),
+        latitude: track.latitudes[index],
+        longitude: track.longitudes[index],
+        valid: true,
+        pressureAltitude: track.altitudesBaro?.[index] ?? null,
+        gpsAltitude: track.altitudes[index],
+        extensions: {},
+        fixAccuracy: null,
+        enl: null,
+      };
+    }),
+    dataRecords: [],
+    commentRecords: [],
+    security: null,
+    errors: [],
+  };
+}
+
+function loadFlight(
+  input: string | FlightTrackFile,
+  { startMs = -Infinity, endMs = Infinity }: SolveXContestOptions,
+): IGCParser.IGCFile {
+  const flight =
+    typeof input === "string" ? IGCParser.parse(input, { lenient: true }) : trackToIgcFile(input);
+  return {
+    ...flight,
+    fixes: flight.fixes.filter((fix) => fix.timestamp >= startMs && fix.timestamp <= endMs),
+  };
+}
+
+// Counts fixes the way igc-xc-score does before it applies its own minimum.
+function hasScorableFixes(flight: IGCParser.IGCFile): boolean {
+  const valid = flight.fixes.filter((fix) => fix.valid);
+  const distinct = valid.filter(
+    (fix, index) => index === 0 || valid[index - 1].timestamp !== fix.timestamp,
+  );
+  return distinct.length >= MIN_SCORABLE_FIXES;
+}
+
 function runSolver(
   flight: IGCParser.IGCFile,
   rules: object[],
   options: { trim: boolean },
 ): XcSolverSolution | undefined {
+  if (!hasScorableFixes(flight)) return undefined;
   const iterator = solver(flight, rules, {
     noflight: true,
     trim: options.trim,
@@ -181,36 +255,39 @@ function solutionToOverlay(
   };
 }
 
-/** Runs the XContest optimizer against an IGC string and returns the raw solver result. */
+/** Runs the XContest optimizer against IGC text or a parsed track and returns the raw solver
+ *  result, or undefined when fewer than 5 valid fixes with distinct times are in the window. */
 export function solveXContest(
-  igcText: string,
-  options: { trim?: boolean } = {},
+  input: string | FlightTrackFile,
+  options: SolveXContestOptions = {},
 ): XcSolverSolution | undefined {
-  const flight = IGCParser.parse(igcText, { lenient: true });
-  return runSolver(flight, scoringRules.XContest, { trim: options.trim ?? true });
+  return runSolver(loadFlight(input, options), scoringRules.XContest, {
+    trim: options.trim ?? true,
+  });
 }
 
-/** Extracts the optimal scored XContest route overlay (with HPAC 400 m closure check). */
+/** Extracts the optimal scored XContest route overlay (with HPAC 400 m closure check), or
+ *  null when the window holds too few fixes to score. */
 export function extractXcRouteOverlay(
   flightId: string,
-  igcText: string,
+  input: string | FlightTrackFile,
   options: SolveXcOptions = {},
 ): XcRouteOverlay | null {
   const closureLimitM = options.closureLimitM ?? HPAC_CLOSURE_LIMIT_M;
-  const solution = solveXContest(igcText, { trim: options.trim ?? true });
-  return solutionToOverlay(flightId, solution, closureLimitM);
+  return solutionToOverlay(flightId, solveXContest(input, options), closureLimitM);
 }
 
 /** Solves Open Straight Distance, Free 3-TP, Flat Triangle, and FAI Triangle routes
- *  individually plus the overall best XContest score, including HPAC 400 m closure status. */
+ *  individually plus the overall best XContest score, including HPAC 400 m closure status.
+ *  Routes are null when the window holds too few fixes to score. */
 export function solveXcRoutes(
   flightId: string,
-  igcText: string,
+  input: string | FlightTrackFile,
   options: SolveXcOptions = {},
 ): SolvedXcRoutes {
   const trim = options.trim ?? true;
   const closureLimitM = options.closureLimitM ?? HPAC_CLOSURE_LIMIT_M;
-  const flight = IGCParser.parse(igcText, { lenient: true });
+  const flight = loadFlight(input, options);
 
   const validFixes = flight.fixes.filter((fix) => fix.valid);
   const fixes = validFixes.length >= 2 ? validFixes : flight.fixes;

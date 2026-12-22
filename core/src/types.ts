@@ -145,8 +145,6 @@ export type ReplaySite = {
   landingZones: ReplayLandingZone[];
 };
 
-export type ReplayClubSite = ReplaySite;
-
 export type CohesionRules = {
   warningKm: number;
   hardKm: number;

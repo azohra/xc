@@ -22,28 +22,6 @@ export {
   type WindReading,
 } from "./analysis.js";
 export {
-  ALL_FLIGHT_YEARS,
-  FLIGHT_BOOK_DAYS_PER_PAGE,
-  FLIGHT_BOOK_PAGE_SIZE,
-  defaultFlightBookDirection,
-  explicitFlightBookDirection,
-  explicitFlightBookYear,
-  flightBookDirection,
-  flightBookInput,
-  flightBookPage,
-  flightBookQuery,
-  flightBookScope,
-  flightBookSite,
-  flightBookSort,
-  resolveEffectiveFlightBookYear,
-  type FlightBookDirection,
-  type FlightBookInput,
-  type FlightBookResult,
-  type FlightBookScope,
-  type FlightBookSort,
-  type FlightBookStats,
-} from "./book.js";
-export {
   PILOT_PITCH_MAX_DEG,
   cameraOverlayScale,
   cameraScaleForWheel,
@@ -149,6 +127,7 @@ export {
   type PerformanceRun,
   type Rgb,
 } from "./performance.js";
+export { simplifyTrackLine, type SimplifyTrackLineOptions } from "./simplify.js";
 export {
   CIVIL_TWILIGHT_ELEVATION_DEG,
   SUNRISE_ELEVATION_DEG,
@@ -219,7 +198,6 @@ export {
   type PlannedRouteWaypoint,
   type ReachContourOverlay,
   type ReplayCameraMode,
-  type ReplayClubSite,
   type ReplayLandingZone,
   type ReplayOverlayOptions,
   type ReplaySite,
@@ -232,17 +210,10 @@ export {
   type XcRouteTurnpoint,
 } from "./types.js";
 export {
-  ADMIN_FLIGHTS_PAGE_SIZE,
-  adminListFlightsInput,
   flightBoundsSchema,
-  flightCompareSearchInput,
   flightHighlightSchema,
-  flightIdInput,
-  flightReplayInput,
   flightSummarySchema,
   flightTrackFileSchema,
   loggedWindSchema,
   rowIdSchema,
-  updateFlightInput,
-  type FlightPatch,
 } from "./validation.js";
