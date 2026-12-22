@@ -1,7 +1,48 @@
 ---
+import { parseOpenAir } from "@azohra/xc.airspace";
+import { extractXcRouteOverlay } from "@azohra/xc.core/scoring";
 import Base from "../layouts/Base.astro";
-import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  SAMPLE_FLIGHT_LABEL,
+  airspaceBadgeState,
+  analyzePlaygroundFlight,
+  formatReplayFlightLabel,
+  formatRouteMeta,
+  formatStatusText,
+  formatThermalsMeta,
+  render2dMapSvg,
+  renderAirspaceSummaryHtml,
+  renderBarogramSvg,
+  renderMetaHtml,
+  renderMetricsHtml,
+  renderThermalsRowsHtml,
+} from "../lib/playground-model";
+import { SAMPLE_CORRIDOR_OPENAIR, buildSampleRidgePrairieIgc } from "../lib/sample-flight";
 import "../components/playground/playground.css";
+
+const sampleAirspace = parseOpenAir(SAMPLE_CORRIDOR_OPENAIR);
+const sampleIgc = buildSampleRidgePrairieIgc();
+const initialRoute = extractXcRouteOverlay("flight-1", sampleIgc);
+const initialFlight = analyzePlaygroundFlight({
+  igcText: sampleIgc,
+  label: SAMPLE_FLIGHT_LABEL,
+  flightId: "flight-1",
+  airspace: sampleAirspace,
+  bestRoute: initialRoute,
+});
+
+const initialBadge = airspaceBadgeState(initialFlight);
+const initialStatus = formatStatusText(initialFlight);
+const initialMetaHtml = renderMetaHtml(initialFlight);
+const initialAirspaceHtml = renderAirspaceSummaryHtml(initialFlight);
+const initialMetricsHtml = renderMetricsHtml(initialFlight);
+const initialBarogramSvg = renderBarogramSvg(initialFlight);
+const initialTrackMapSvg = render2dMapSvg(initialFlight, sampleAirspace);
+const initialRouteMeta = formatRouteMeta(initialFlight);
+const initialThermalsMeta = formatThermalsMeta(initialFlight);
+const initialThermalsHtml = renderThermalsRowsHtml(initialFlight);
+const initialReplayLabel = formatReplayFlightLabel(initialFlight);
+const serializedInitialRoute = JSON.stringify(initialRoute).replaceAll("<", "\\u003c");
 ---
 
 <Base
@@ -62,9 +103,9 @@ import "../components/playground/playground.css";
             </div>
 
             <div id="igc-dropzone" class="pg-dropzone">
-              <p class="pg-dropzone__title">Drop any .igc file here</p>
+              <p class="pg-dropzone__title">Drop an .igc flight log here</p>
               <p class="pg-dropzone__hint">
-                Files stay in your browser. Decoded with <code>parseIgcToTrackFile</code>.
+                Processed locally in your browser — files are never uploaded.
               </p>
               <div class="pg-btn-row">
                 <label class="pg-btn" for="igc-file-input">
@@ -83,7 +124,7 @@ import "../components/playground/playground.css";
             </div>
 
             <p id="igc-status" class="pg-status pg-status--spaced" role="status" aria-live="polite">
-              Loading sample flight...
+              {initialStatus}
             </p>
 
             <div class="pg-exports">
@@ -105,45 +146,66 @@ import "../components/playground/playground.css";
           <div class="pg-card">
             <div class="pg-card__head">
               <h3>Flight metadata</h3>
-              <span id="igc-airspace-badge" class="pg-badge pg-badge--good">
-                Checking...
+              <span id="igc-airspace-badge" class={initialBadge.className}>
+                {initialBadge.text}
               </span>
             </div>
-            <dl id="igc-meta-list" class="pg-meta-grid"></dl>
+            <dl id="igc-meta-list" class="pg-meta-grid" set:html={initialMetaHtml} />
           </div>
 
           <div class="pg-card">
             <div class="pg-card__head">
               <h3>Airspace compliance</h3>
-              <span class="pg-card__meta">Sample corridor OpenAir</span>
+              <span class="pg-card__meta">Sample OpenAir corridor</span>
             </div>
-            <div id="igc-airspace-summary" class="pg-compliance-list"></div>
+            <div
+              id="igc-airspace-summary"
+              class="pg-compliance-list"
+              set:html={initialAirspaceHtml}
+            />
           </div>
         </aside>
 
         <div class="pg-stack">
-          <div id="igc-metrics" class="pg-metrics" aria-label="Flight statistics"></div>
+          <div
+            id="igc-metrics"
+            class="pg-metrics"
+            aria-label="Flight statistics"
+            set:html={initialMetricsHtml}
+          />
 
           <div class="pg-card">
             <div class="pg-card__head">
               <h3>Altitude barogram</h3>
-              <span class="pg-card__meta">Emerald = climb · Amber→Violet = ground L/D</span>
+              <span class="pg-card__meta">Green = climb · Amber to violet = glide L/D</span>
             </div>
-            <div id="igc-barogram" class="pg-svg-frame pg-svg-frame--barogram"></div>
+            <div
+              id="igc-barogram"
+              class="pg-svg-frame pg-svg-frame--barogram"
+              set:html={initialBarogramSvg}
+            />
           </div>
 
           <div class="pg-card">
             <div class="pg-card__head">
               <h3>Ground track, airspace &amp; XContest route</h3>
-              <span id="igc-route-meta" class="pg-card__meta"></span>
+              <span id="igc-route-meta" class="pg-card__meta">
+                {initialRouteMeta}
+              </span>
             </div>
-            <div id="igc-trackmap" class="pg-svg-frame pg-svg-frame--map"></div>
+            <div
+              id="igc-trackmap"
+              class="pg-svg-frame pg-svg-frame--map"
+              set:html={initialTrackMapSvg}
+            />
           </div>
 
           <div class="pg-card">
             <div class="pg-card__head">
               <h3>Detected thermals</h3>
-              <span id="igc-thermals-meta" class="pg-card__meta"></span>
+              <span id="igc-thermals-meta" class="pg-card__meta">
+                {initialThermalsMeta}
+              </span>
             </div>
             <div class="pg-table-scroll pg-table-scroll--thermals">
               <table class="pg-table" aria-label="Detected thermals">
@@ -157,7 +219,7 @@ import "../components/playground/playground.css";
                     <th>Drift wind</th>
                   </tr>
                 </thead>
-                <tbody id="igc-thermals-body"></tbody>
+                <tbody id="igc-thermals-body" set:html={initialThermalsHtml} />
               </table>
             </div>
           </div>
@@ -177,7 +239,7 @@ import "../components/playground/playground.css";
       <div class="pg-measure">
         <div class="pg-card pg-replay-card">
           <div class="pg-card__head">
-            <h2 id="replay-flight-label">3D replay</h2>
+            <h2 id="replay-flight-label">{initialReplayLabel}</h2>
             <span class="pg-card__meta">
               MapLibre GL + deck.gl · Open tiles &amp; Terrarium DEM
             </span>
@@ -259,6 +321,17 @@ import "../components/playground/playground.css";
               aria-label="3D flight replay map"
             ></div>
 
+            <div
+              id="replay-loading"
+              class="pg-replay-loading"
+              role="status"
+              aria-live="polite"
+              hidden
+            >
+              <span class="pg-spinner" aria-hidden="true"></span>
+              <span class="pg-replay-loading__label">Loading 3D terrain and map tiles...</span>
+            </div>
+
             <div id="replay-hud" class="pg-replay-hud" aria-live="off">
               <div class="pg-replay-hud__item">
                 <span class="pg-replay-hud__label">Alt</span>
@@ -287,11 +360,11 @@ import "../components/playground/playground.css";
                 3D replay is unavailable in this browser session
               </p>
               <p id="replay-fallback-reason" class="pg-replay-fallback__body">
-                WebGL2 or network access to map and elevation tiles is required to render the 3D
+                WebGL2 and network access to map and elevation tiles are required to render the 3D
                 scene.
               </p>
               <button type="button" id="replay-back-to-igc" class="pg-btn pg-btn--quiet">
-                Return to IGC &amp; airspace view
+                Back to IGC &amp; airspace
               </button>
             </div>
           </div>
@@ -334,6 +407,7 @@ import "../components/playground/playground.css";
     </section>
   </main>
 
+  <script type="application/json" id="pg-initial-route" set:html={serializedInitialRoute} />
   <script>
     import { initPlayground } from "../lib/playground-client";
 

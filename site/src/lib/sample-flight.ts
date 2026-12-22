@@ -55,23 +55,23 @@ interface FlightPhase {
 
 const PHASES: readonly FlightPhase[] = [
   // Launch glide off the foothills ridge (Moose Mountain / Elbow Valley)
-  { kind: "glide", durationSec: 160, headingDeg: 74, airspeedMs: 11.2, sinkMs: 1.05 },
+  { kind: "glide", durationSec: 160, headingDeg: 58, airspeedMs: 11.2, sinkMs: 1.05 },
   // Thermal 1: 15 full right-hand turns in a foothills trigger
   { kind: "thermal", durationSec: 360, climbMs: 2.35, turnDirection: 1 },
-  // Glide 1: east-northeast across the foothills into Bragg Creek valley
-  { kind: "glide", durationSec: 840, headingDeg: 76, airspeedMs: 12.6, sinkMs: 1.15 },
-  // Thermal 2: 18 left-hand turns climbing to ~3,050 m beneath the 3,200 m Class C shelf
+  // Glide 1: northeast along the foothills bench toward the northern turnpoint
+  { kind: "glide", durationSec: 860, headingDeg: 54, airspeedMs: 12.6, sinkMs: 1.15 },
+  // Thermal 2: 18 left-hand turns climbing to ~3,030 m beneath the 3,200 m Class C shelf
   { kind: "thermal", durationSec: 432, climbMs: 2.75, turnDirection: -1 },
-  // Glide 2: cruising underneath the Class C shelf onto the plains
-  { kind: "glide", durationSec: 900, headingDeg: 84, airspeedMs: 13.0, sinkMs: 1.25 },
+  // Glide 2: southeast leg beneath the Class C shelf onto the plains
+  { kind: "glide", durationSec: 920, headingDeg: 116, airspeedMs: 13.0, sinkMs: 1.25 },
   // Thermal 3: 16 right-hand turns in a mid-afternoon prairie cumulus
   { kind: "thermal", durationSec: 384, climbMs: 2.25, turnDirection: 1 },
-  // Glide 3: east-southeast between the CTR to the north and CYR to the south
-  { kind: "glide", durationSec: 900, headingDeg: 94, airspeedMs: 12.6, sinkMs: 1.25 },
+  // Glide 3: northeast leg passing south of the CTR and north of the CYR training box
+  { kind: "glide", durationSec: 920, headingDeg: 62, airspeedMs: 12.6, sinkMs: 1.25 },
   // Thermal 4: 14 left-hand turns in a late-afternoon climb
   { kind: "thermal", durationSec: 336, climbMs: 1.85, turnDirection: -1 },
-  // Final glide to prairie landing field
-  { kind: "glide", durationSec: 900, headingDeg: 98, airspeedMs: 12.8, sinkMs: 1.26 },
+  // Final glide southeast to prairie landing field
+  { kind: "glide", durationSec: 920, headingDeg: 114, airspeedMs: 12.8, sinkMs: 1.26 },
 ];
 
 /**
