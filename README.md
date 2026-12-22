@@ -34,7 +34,7 @@ scope around a shared `FlightTrackFile` track format.
 
 | Package | Home | What it does |
 | --- | --- | --- |
-| **`@azohra/xc.core`** | [`core/`](core/) | Shared flight-track types (`FlightTrackFile` v2), lenient IGC parsing (`parseIgcToTrackFile`), thermal, glide, and circling drift-wind analysis (`analyzeFlight`, `computeGlideStats`), multi-pilot replay math, XContest route scoring (`solveXcRoutes`), XCTrack (`.xctsk`) and SeeYou (`.cup`) task export, and Zod v4 validation schemas. |
+| **`@azohra/xc.core`** | [`core/`](core/) | Shared flight-track types (`FlightTrackFile` v2), lenient IGC parsing (`parseIgcToTrackFile`), thermal, glide, and circling drift-wind analysis (`analyzeFlight`, `computeGlideStats`), multi-pilot replay math, map line simplification (`simplifyTrackLine`), XContest route scoring from IGC text or a parsed track (`solveXcRoutes`), XCTrack (`.xctsk`) and SeeYou (`.cup`) task export, and Zod v4 validation schemas. |
 | **`@azohra/xc.airspace`** | [`airspace/`](airspace/) | Plain-text OpenAir (`.air`/`.txt`) parsing and filtered export, NAV CANADA Designated Airspace Handbook (DAH) and National Park GeoJSON normalization, 3D airspace prism geometry, a 0.5° spatial clearance index, and HPAC/FAI flight compliance auditing. |
 | **`@azohra/xc.replay`** | [`replay/`](replay/) | Browser 3D flight replay engine built on MapLibre GL and deck.gl: full-resolution binary track rendering, procedural glider meshes, ghost racing, 3D airspace prisms, thermal spines, scored route overlays, tracking cameras, keyless terrain and basemap defaults, and Web Audio variometer synthesis. |
 
@@ -62,12 +62,13 @@ const routes = solveXcRoutes("flight-1", igcText);
 `parseIgcToTrackFile` keeps GNSS altitude (`altitudes`, matching terrain height
 in metres above mean sea level, MSL, from digital elevation model tiles)
 separate from barometric pressure altitude (`altitudesBaro`, `null` when absent
-or unusable). Variometer calculations prefer barometric altitude when present. `solveXcRoutes` computes
-XContest route geometry and checks Hang Gliding and Paragliding Association of
-Canada (HPAC) and Fédération Aéronautique Internationale (FAI) 400 m
-closed-circuit closure; formal record ratification still requires official
-verification of the original IGC file, cryptographic G-record, and
-declarations.
+or unusable). Variometer calculations prefer barometric altitude when present.
+`solveXcRoutes` accepts IGC text or a `FlightTrackFile`, optionally limited to a
+UTC time window. It computes XContest route geometry and checks Hang Gliding and
+Paragliding Association of Canada (HPAC) and Fédération Aéronautique
+Internationale (FAI) 400 m closed-circuit closure; formal record ratification
+still requires official verification of the original IGC file, cryptographic
+G-record, and declarations.
 
 ## Audit a flight against OpenAir airspace
 

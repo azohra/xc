@@ -20,11 +20,11 @@ pnpm add @azohra/xc.core
 
 | Import path | Contents |
 | --- | --- |
-| `@azohra/xc.core` | Track and replay types (`FlightTrackFile`, `FlightSummary`, `PilotPolar`, `InstrumentTask`), geodetic and solar helpers, kinematics, `analyzeFlight`, `computeGlideStats`, `performanceRuns`, `createReplay`, `createReplayClock`, `createCameraController`, palette helpers (`pilotColorAt`), and formatters. |
+| `@azohra/xc.core` | Track and replay types (`FlightTrackFile`, `FlightSummary`, `PilotPolar`, `InstrumentTask`), geodetic and solar helpers, kinematics, `analyzeFlight`, `computeGlideStats`, `performanceRuns`, `createReplay`, `createReplayClock`, `createCameraController`, `simplifyTrackLine`, palette helpers (`pilotColorAt`), and formatters. |
 | `@azohra/xc.core/igc` | `parseIgcToTrackFile`, `extractIgcFixes`, `decimateFixes`, `trimGroundFixes`, and `IgcParseError`. Handles UTC midnight rollovers, invalid or stuck barometric channels, dropout bridging, logged `WDI`/`WSP` wind records, G-record detection, and optional ground trimming. |
-| `@azohra/xc.core/scoring` | `solveXContest`, `solveXcRoutes`, `extractXcRouteOverlay`, and `HPAC_CLOSURE_LIMIT_M` (400 m HPAC/FAI closed-circuit closure check). |
+| `@azohra/xc.core/scoring` | `solveXContest`, `solveXcRoutes`, `extractXcRouteOverlay`, and `HPAC_CLOSURE_LIMIT_M` (400 m HPAC/FAI closed-circuit closure check). Accepts IGC text or a `FlightTrackFile`, with optional UTC time windows. |
 | `@azohra/xc.core/instruments` | `generateXctsk` (XCTrack `.xctsk` CLASSIC v1 JSON), `generateCup` (SeeYou `.cup` waypoints and tasks), `formatCupLatitude`, `formatCupLongitude`, and `DEFAULT_OBSERVATION_RADIUS_M`. |
-| `@azohra/xc.core/validation` | Zod v4 schemas: `flightTrackFileSchema`, `flightSummarySchema`, `loggedWindSchema`, `flightHighlightSchema`, `flightBoundsSchema`, `flightReplayInput`, `flightCompareSearchInput`, `updateFlightInput`, and `adminListFlightsInput`. |
+| `@azohra/xc.core/validation` | Zod v4 schemas: `flightTrackFileSchema`, `flightSummarySchema`, `loggedWindSchema`, `flightHighlightSchema`, `flightBoundsSchema`, and `rowIdSchema`. |
 
 ## Track format (`FlightTrackFile` v2)
 
@@ -100,6 +100,46 @@ const bestOverlay = extractXcRouteOverlay("flight-1", igcText);
   limit. Formal FAI or HPAC record ratification still requires approved
   instruments, cryptographic G-record verification, declarations, and official
   review.
+
+## Score a stored track or a time window
+
+The scoring functions accept a `FlightTrackFile` in place of IGC text, so a
+stored track can be scored without its original log. Pass `startMs` and `endMs`
+(inclusive UTC epoch milliseconds) to score part of a flight, such as the
+distance flown before a competition cutoff:
+
+```ts
+const beforeCutoff = solveXcRoutes("flight-1", parsed.track, {
+  endMs: Date.UTC(2027, 5, 21, 22, 0, 0),
+});
+```
+
+`parseIgcToTrackFile` rounds coordinates to five decimal places and thins logs
+above 20,000 fixes, so a track's score can differ slightly from its IGC file's.
+Score the IGC text when you need the logged precision.
+
+Scoring needs at least five valid fixes with distinct times. With fewer,
+`solveXContest` returns `undefined`, `extractXcRouteOverlay` returns `null`, and
+`solveXcRoutes` returns `null` for every route while still reporting
+`openDistanceKm`.
+
+## Simplify a track for maps and previews
+
+`simplifyTrackLine` reduces a track to a `[longitude, latitude]` line with
+Ramer-Douglas-Peucker simplification. Every returned point is an original fix,
+and the first and last fixes are always kept:
+
+```ts
+import { simplifyTrackLine } from "@azohra/xc.core";
+
+const line = simplifyTrackLine(parsed.track); // Within 80 m of every fix
+const preview = simplifyTrackLine(parsed.track, { toleranceKm: 0.05, maxPoints: 200 });
+```
+
+`toleranceKm` (default `0.08`) limits how far a dropped fix may sit from the
+line. When the result would exceed `maxPoints`, the tolerance rises until it
+fits, keeping the turns that deviate most. Use the full track for scoring,
+analysis, and airspace audits.
 
 ## Export tasks to XCTrack and SeeYou
 

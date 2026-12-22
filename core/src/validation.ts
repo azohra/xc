@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { flightHighlightKinds, MAX_COMPARE_FLIGHTS } from "./types.js";
+import { flightHighlightKinds } from "./types.js";
 
-// Shared Zod v4 contracts for flight tracks, metadata, replay queries, and logbook forms.
+// Shared Zod v4 contracts for flight tracks and flight metadata.
 
 export const rowIdSchema = z.string().trim().min(1).max(64);
 
@@ -99,39 +99,4 @@ export const flightSummarySchema = z.object({
   maxSpeedKmh: z.number().finite().min(0).optional(),
   highlights: z.array(flightHighlightSchema).optional(),
   isOwn: z.boolean().optional(),
-});
-
-export const flightIdInput = z.object({ flightId: rowIdSchema });
-
-export const flightReplayInput = z.object({
-  flightId: rowIdSchema,
-  compareIds: z
-    .array(rowIdSchema)
-    .max(MAX_COMPARE_FLIGHTS - 1)
-    .optional(),
-});
-
-export const flightCompareSearchInput = z.object({
-  query: z.string().trim().max(80).default(""),
-  site: z.string().trim().max(120).default(""),
-  excludeIds: z.array(rowIdSchema).max(MAX_COMPARE_FLIGHTS).default([]),
-  limit: z.number().int().min(1).max(30).default(20),
-});
-
-// Absent fields stay untouched; null clears title, wing, notes, or siteId.
-export const updateFlightInput = z.object({
-  flightId: rowIdSchema,
-  title: z.string().trim().min(1).max(120).nullable().optional(),
-  wing: z.string().trim().min(1).max(80).nullable().optional(),
-  notes: z.string().trim().min(1).max(240).nullable().optional(),
-  siteId: rowIdSchema.nullable().optional(),
-});
-
-export type FlightPatch = Omit<z.infer<typeof updateFlightInput>, "flightId">;
-
-export const ADMIN_FLIGHTS_PAGE_SIZE = 50;
-
-export const adminListFlightsInput = z.object({
-  q: z.string().trim().max(120).default(""),
-  page: z.number().int().min(1).max(10_000).default(1),
 });

@@ -17,18 +17,20 @@ pnpm add @azohra/xc.core
   geodetic and NOAA solar helpers, glider kinematics, thermal and glide
   analysis, multi-pilot replay engine, sync, clock, compressed timeline,
   tracking camera controllers, DEM ground sampling, track colour ramps,
-  formatters, flight-book helpers, instrument exporters, and Zod schemas.
+  formatters, track line simplification (`simplifyTrackLine`), instrument
+  exporters, and Zod schemas.
 - **`@azohra/xc.core/igc`** — lenient IGC parser (`parseIgcToTrackFile`,
   `extractIgcFixes`) with UTC midnight rollover handling, barometric dropout
   bridging, logged wind extraction, G-record detection, and optional ground
   trimming (`trimGroundFixes`).
 - **`@azohra/xc.core/scoring`** — XContest route optimizer (`solveXContest`,
-  `solveXcRoutes`, `extractXcRouteOverlay`) with HPAC/FAI 400 m closed-circuit
-  closure checks (`HPAC_CLOSURE_LIMIT_M`).
+  `solveXcRoutes`, `extractXcRouteOverlay`) for IGC text or a `FlightTrackFile`,
+  with optional UTC time windows and HPAC/FAI 400 m closed-circuit closure
+  checks (`HPAC_CLOSURE_LIMIT_M`).
 - **`@azohra/xc.core/instruments`** — flight-instrument task generators for
   XCTrack (`.xctsk`) and SeeYou (`.cup`).
 - **`@azohra/xc.core/validation`** — Zod v4 schemas for `FlightTrackFile`,
-  flight metadata, replay inputs, and logbook queries.
+  logged wind, flight summaries, highlights, and bounds.
 
 ## Quick start
 

@@ -16,11 +16,11 @@ pnpm add @azohra/xc.core
 
 | Subpath | Contents |
 | --- | --- |
-| `@azohra/xc.core` | Track types, math, geodetic and NOAA solar helpers, glider kinematics, thermal/glide/wind analysis, multi-pilot replay engine, sync, clock, timeline, camera controllers, DEM ground sampling, track colour ramps, formatters, flight-book helpers, instrument exporters, and Zod schemas |
+| `@azohra/xc.core` | Track types, math, geodetic and NOAA solar helpers, glider kinematics, thermal/glide/wind analysis, multi-pilot replay engine, sync, clock, timeline, camera controllers, DEM ground sampling, track colour ramps, formatters, track line simplification, instrument exporters, and Zod schemas |
 | `@azohra/xc.core/igc` | `parseIgcToTrackFile`, `extractIgcFixes`, `trimGroundFixes`, `decimateFixes`, `IgcParseError` |
 | `@azohra/xc.core/scoring` | `solveXContest`, `solveXcRoutes`, `extractXcRouteOverlay`, `HPAC_CLOSURE_LIMIT_M` |
 | `@azohra/xc.core/instruments` | `generateXctsk`, `generateCup`, `formatCupLatitude`, `formatCupLongitude`, `DEFAULT_OBSERVATION_RADIUS_M` |
-| `@azohra/xc.core/validation` | Zod v4 schemas for `FlightTrackFile`, flight summaries, replay requests, and logbook inputs |
+| `@azohra/xc.core/validation` | Zod v4 schemas for `FlightTrackFile`, logged wind, flight summaries, highlights, and bounds |
 
 ## Usage
 
