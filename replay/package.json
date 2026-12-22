@@ -1,6 +1,6 @@
 {
   "name": "@azohra/xc.replay",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Browser 3D paragliding flight replay engine built on MapLibre GL and deck.gl: true-scale procedural glider meshes, ghost racing, airspace prisms, thermal spines, planned routes, tow roads, reach contours, Web Audio variometer synthesis, and a pluggable FlightReplayScene controller.",
   "keywords": [
     "paragliding",
