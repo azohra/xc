@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   merge:
+    # Shared workflow follows protected main in azohra/.github.
     uses: azohra/.github/.github/workflows/dependabot-merge.yml@main
     secrets:
       BOSUN_PRIVATE_KEY: ${{ secrets.BOSUN_PRIVATE_KEY }}
