@@ -9,4 +9,5 @@ permissions:
 
 jobs:
   title:
+    # Shared workflow follows protected main in azohra/.github.
     uses: azohra/.github/.github/workflows/title.yml@main
