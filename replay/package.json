@@ -57,7 +57,7 @@
     "@deck.gl/geo-layers": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
     "@deck.gl/maplibre": "^9.4.2",
-    "@deck.gl/mesh-layers": "^9.4.2"
+    "@deck.gl/mesh-layers": "^10.0.0"
   },
   "peerDependencies": {
     "maplibre-gl": "^5.0.0 || ^6.0.0"
