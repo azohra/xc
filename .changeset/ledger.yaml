@@ -34,3 +34,7 @@
   dir: replay
   intents:
     - slim-lines-rise
+"@azohra/xc.replay@0.4.0":
+  dir: replay
+  intents:
+    - good-queens-sin
