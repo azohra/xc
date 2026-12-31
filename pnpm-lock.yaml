@@ -7,6 +7,8 @@ settings:
 overrides:
   miniflare>undici@<7.30.1: 7.30.1
   miniflare>ws@<8.23.0: 8.23.1
+  svgo>css-select@<7: ^7.0.0
+  svgo>css-what@<8.1.0: ^8.1.0
 
 importers:
 
@@ -97,22 +99,22 @@ importers:
         version: link:../core
       '@deck.gl/core':
         specifier: ^10.0.0
-        version: 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+        version: 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
       '@deck.gl/extensions':
         specifier: ^10.0.0
-        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)
+        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@deck.gl/geo-layers':
         specifier: ^10.0.0
-        version: 10.0.0(fb76637ba0e416f76cd0430ff87a8c81)
+        version: 10.0.0(c28b60d4c65b3e417c4f01dccd185de5)
       '@deck.gl/layers':
         specifier: ^10.0.0
-        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@deck.gl/maplibre':
         specifier: ^10.0.0
-        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(maplibre-gl@6.23.1)
+        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(maplibre-gl@6.23.1)
       '@deck.gl/mesh-layers':
         specifier: ^10.0.0
-        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
     devDependencies:
       '@types/node':
         specifier: ^22.20.5
@@ -2247,9 +2249,6 @@ packages:
     resolution: {integrity: sha512-Hxe6Agq26gQOM954qpzYSllJBPJl+e16U5CkfuMUhLrNba+5nKkttIVlflaovN6oaTratqMGAO8H5u/aNhmHWQ==}
     hasBin: true
 
-  argparse@1.0.10:
-    resolution: {integrity: sha512-o5Roy6tNG4SL/FOkCAN6RzjiakZS25RLYFrcMttJqbdd8BWrnA+fGz57iN5Pb06pvBGvl5gQ0B48dJlslXvoTg==}
-
   aria-query@5.3.2:
     resolution: {integrity: sha512-COROpnaoap1E2F000S62r6A60uHZnmlvomhfyT2DlTcrY1OrBKn2UhH7qn5wTC9zMvD0AY7csdPSNwKP+7WiQw==}
     engines: {node: '>= 0.4'}
@@ -2307,6 +2306,10 @@ packages:
 
   boolbase@1.0.0:
     resolution: {integrity: sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbztM3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==}
+
+  boolbase@2.0.0:
+    resolution: {integrity: sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA==}
+    engines: {node: '>=20.19.0'}
 
   brotli@1.3.3:
     resolution: {integrity: sha512-oTKjJdShmDuGW94SyyaoQvAjf30dZaHnjJ8uAF+u2/vGJkJbJPJAT1gDiOJP5v1Zb6f9KEyW/1HpuaWIXtGHPg==}
@@ -2392,8 +2395,9 @@ packages:
   crossws@0.3.5:
     resolution: {integrity: sha512-ojKiDvcmByhwa8YYqbQI/hg7MEU0NC03+pSdEq4ZUnZR9xXpwk7E43SMNGkn+JxJGPFtNvQ48+vV2p+P1ml5PA==}
 
-  css-select@6.0.0:
-    resolution: {integrity: sha512-rZZVSLle8v0+EY8QAkDWrKhpgt6SA5OtHsgBnsj6ZaLb5dmDVOWUDtQitd9ydxxvEjhewNudS6eTVU7uOyzvXw==}
+  css-select@7.0.0:
+    resolution: {integrity: sha512-snmjEVXy+1LnwXdxhYvTMj1d9tOh4HxkA1YmoayVBeeyR2C14Pum7fcxJIm4SswYspVy866eYNwlH6xC3/VH5g==}
+    engines: {node: '>=20.19.0'}
 
   css-selector-parser@3.3.0:
     resolution: {integrity: sha512-Y2asgMGFqJKF4fq4xHDSlFYIkeVfRsm69lQC1q9kbEsH5XtnINTMrweLkjYMeaUgiXBy/uvKeO/a1JHTNnmB2g==}
@@ -2406,9 +2410,9 @@ packages:
     resolution: {integrity: sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0}
 
-  css-what@7.0.0:
-    resolution: {integrity: sha512-wD5oz5xibMOPHzy13CyGmogB3phdvcDaB5t0W/Nr5Z2O/agcB8YwOz6e2Lsp10pNDzBoDO9nVa3RGs/2BttpHQ==}
-    engines: {node: '>= 6'}
+  css-what@8.1.0:
+    resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
+    engines: {node: '>=20.19.0'}
 
   csso@5.0.5:
     resolution: {integrity: sha512-0LrrStPOdJj+SPCCrGhzryycLjwcgUSHBtxNA8aIDxf0GLsRh1cKYhB00Gd1lDOS4yGH69+SNn13+TWbVHETFQ==}
@@ -2458,18 +2462,21 @@ packages:
     resolution: {integrity: sha512-9S6m9Sukh1cZNknO1CWAr2QAWsbKLafQiyM5gZ7VgXHeuaoUwffKN4q6NC4A/Mf9iiPlOXQEKW/Mv/mh9/3YFA==}
     hasBin: true
 
-  dom-serializer@2.0.0:
-    resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
+  dom-serializer@3.2.0:
+    resolution: {integrity: sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==}
+    engines: {node: '>=20.19.0'}
 
-  domelementtype@2.3.0:
-    resolution: {integrity: sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw==}
+  domelementtype@3.0.0:
+    resolution: {integrity: sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==}
+    engines: {node: '>=20.19.0'}
 
-  domhandler@5.0.3:
-    resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
-    engines: {node: '>= 4'}
+  domhandler@6.0.1:
+    resolution: {integrity: sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==}
+    engines: {node: '>=20.19.0'}
 
-  domutils@3.2.2:
-    resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
+  domutils@4.1.2:
+    resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
+    engines: {node: '>=20.19.0'}
 
   dotenv@16.3.1:
     resolution: {integrity: sha512-IPzF4w4/Rd94bA9imS68tZBaYyBWSCE47V1RGuMrB94iyTOIEwRmVL2x/4An+6mETpLrKJ5hQkB8W4kFAadeIQ==}
@@ -2497,10 +2504,6 @@ packages:
   empathic@2.1.0:
     resolution: {integrity: sha512-AnfC1ATldl49/cvZdLPDjBfrRNwbDO05aibiOtzQu3qtlbJtomNLhF30HEtn/7iBz50dlMECqATo3fG0LrdEgw==}
     engines: {node: '>=14'}
-
-  entities@4.5.0:
-    resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
-    engines: {node: '>=0.12'}
 
   entities@9.0.0:
     resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
@@ -2756,11 +2759,6 @@ packages:
   igc-xc-score@1.8.0:
     resolution: {integrity: sha512-2rZS8/4DB6Dcn+KFMhjwW9Rm2nUC6GE3t2tOoAmIONjIPVP4ok59APqgLjXMOEOJvmodQpQc2QlQOGgQ75ML+A==}
     engines: {node: '>=18'}
-    hasBin: true
-
-  image-size@0.7.4:
-    resolution: {integrity: sha512-GqPgxs+VkOr12aWwjSkyRzf5atzObWpFtiRuDgxCl2I/SDpZOKZFRD3iIAeAN6/usmn8SeLWRt7a8JRYK0Whbw==}
-    engines: {node: '>=6.9.0'}
     hasBin: true
 
   import-without-cache@0.4.1:
@@ -3166,6 +3164,10 @@ packages:
   nth-check@2.1.1:
     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
 
+  nth-check@3.0.1:
+    resolution: {integrity: sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==}
+    engines: {node: '>=20.19.0'}
+
   obug@3.0.0:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
@@ -3545,9 +3547,6 @@ packages:
     resolution: {integrity: sha512-8Fy9uIWy1HeLj+z3P9miHqxFjKGP5UFWgoaS9SsXv3Eto6MQWU7iReJX4asWCITAUMe0RQMh9irmksob+nTskw==}
     engines: {node: '>=18.20 || >=20'}
 
-  sprintf-js@1.0.3:
-    resolution: {integrity: sha512-D9cPgkvLlV3t3IzL0D0YLvGA9Ahk4PcvVwUbN0dSGr1aP0Nrt4AEnTUbuGvquEC0mA64Gqt1fzirlRs5ibXx8g==}
-
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
@@ -3576,10 +3575,6 @@ packages:
   svgo@4.1.0:
     resolution: {integrity: sha512-bkxnTg1kSU0guhIBmibA6UUhrQmPVA1XsQLN+ylCd+UWzbnLkySOcXpyk1mrl05f+pcaCx2eHb+sp6BgMZWX+Q==}
     engines: {node: '>=16'}
-    hasBin: true
-
-  texture-compressor@1.0.2:
-    resolution: {integrity: sha512-dStVgoaQ11mA5htJ+RzZ51ZxIZqNOgWKAIvtjLrW1AliQQLCmrDqNzQZ8Jh91YealQ95DXt4MEduLzJmbs6lig==}
     hasBin: true
 
   tiny-inflate@1.0.3:
@@ -4550,10 +4545,10 @@ snapshots:
 
   '@ctrl/tinycolor@4.3.2': {}
 
-  '@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)':
+  '@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
       '@luma.gl/engine': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@luma.gl/graph': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
@@ -4573,9 +4568,9 @@ snapshots:
       - sharp
       - texture-compressor
 
-  '@deck.gl/extensions@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)':
+  '@deck.gl/extensions@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)':
     dependencies:
-      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
       '@luma.gl/engine': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@luma.gl/shaders': 10.0.7(apache-arrow@21.2.0)
@@ -4583,17 +4578,17 @@ snapshots:
     transitivePeerDependencies:
       - apache-arrow
 
-  '@deck.gl/geo-layers@10.0.0(fb76637ba0e416f76cd0430ff87a8c81)':
+  '@deck.gl/geo-layers@10.0.0(c28b60d4c65b3e417c4f01dccd185de5)':
     dependencies:
-      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
-      '@deck.gl/extensions': 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)
-      '@deck.gl/layers': 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
-      '@deck.gl/mesh-layers': 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
+      '@deck.gl/extensions': 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)
+      '@deck.gl/layers': 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)
+      '@deck.gl/mesh-layers': 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
-      '@loaders.gl/ogc': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(texture-compressor@1.0.2)
-      '@loaders.gl/raster': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(lerc@4.3.2)(texture-compressor@1.0.2)
-      '@loaders.gl/tiles': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(texture-compressor@1.0.2)(zstd-codec@0.1.5)
-      '@loaders.gl/tiles-3d': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(texture-compressor@1.0.2)(zstd-codec@0.1.5)
+      '@loaders.gl/ogc': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)
+      '@loaders.gl/raster': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(lerc@4.3.2)
+      '@loaders.gl/tiles': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
+      '@loaders.gl/tiles-3d': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
       '@luma.gl/engine': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@luma.gl/shaders': 10.0.7(apache-arrow@21.2.0)
@@ -4618,11 +4613,11 @@ snapshots:
       - texture-compressor
       - zstd-codec
 
-  '@deck.gl/layers@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)(texture-compressor@1.0.2)':
+  '@deck.gl/layers@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(apache-arrow@21.2.0)':
     dependencies:
-      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
       '@luma.gl/engine': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@luma.gl/graph': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
@@ -4637,20 +4632,20 @@ snapshots:
       - ml-matrix
       - texture-compressor
 
-  '@deck.gl/maplibre@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(maplibre-gl@6.23.1)':
+  '@deck.gl/maplibre@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(maplibre-gl@6.23.1)':
     dependencies:
-      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
       '@math.gl/core': 5.0.7(apache-arrow@21.2.0)
       maplibre-gl: 6.23.1
     transitivePeerDependencies:
       - apache-arrow
 
-  '@deck.gl/mesh-layers@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)':
+  '@deck.gl/mesh-layers@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))':
     dependencies:
-      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))(texture-compressor@1.0.2)
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
-      '@loaders.gl/scene': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/scene': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
       '@luma.gl/engine': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
       '@luma.gl/graph': 10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)
@@ -5051,9 +5046,9 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@loaders.gl/archives@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)':
+  '@loaders.gl/archives@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))':
     dependencies:
-      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)
+      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/crypto': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
     transitivePeerDependencies:
@@ -5065,16 +5060,10 @@ snapshots:
       - snappyjs
       - zstd-codec
 
-  '@loaders.gl/compression@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)':
+  '@loaders.gl/compression@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       compress-utils: 0.12.4
-    optionalDependencies:
-      brotli: 1.3.3
-      lz4js: 0.2.0
-      pako: 2.2.0
-      snappyjs: 0.6.1
-      zstd-codec: 0.1.5
 
   '@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8))':
     dependencies:
@@ -5098,22 +5087,20 @@ snapshots:
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
 
-  '@loaders.gl/images@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)':
+  '@loaders.gl/images@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       '@math.gl/core': 5.0.7(apache-arrow@21.2.0)
       zod: 4.6.7
-    optionalDependencies:
-      texture-compressor: 1.0.2
     transitivePeerDependencies:
       - apache-arrow
 
-  '@loaders.gl/ogc@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(texture-compressor@1.0.2)':
+  '@loaders.gl/ogc@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/documents': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
-      '@loaders.gl/raster': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(lerc@4.3.2)(texture-compressor@1.0.2)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
+      '@loaders.gl/raster': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(lerc@4.3.2)
       '@math.gl/geospatial': 5.0.7(apache-arrow@21.2.0)
       apache-arrow: 21.2.0
       lerc: 4.3.2
@@ -5127,11 +5114,11 @@ snapshots:
       '@math.gl/geospatial': 5.0.7(apache-arrow@21.2.0)
       apache-arrow: 21.2.0
 
-  '@loaders.gl/raster@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(lerc@4.3.2)(texture-compressor@1.0.2)':
+  '@loaders.gl/raster@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(geotiff@2.1.3)(lerc@4.3.2)':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/documents': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@math.gl/geospatial': 5.0.7(apache-arrow@21.2.0)
       apache-arrow: 21.2.0
     optionalDependencies:
@@ -5140,11 +5127,11 @@ snapshots:
     transitivePeerDependencies:
       - texture-compressor
 
-  '@loaders.gl/scene@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)':
+  '@loaders.gl/scene@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/documents': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@math.gl/core': 5.0.7(apache-arrow@21.2.0)
       '@math.gl/geometry': 5.0.7(apache-arrow@21.2.0)
       apache-arrow: 21.2.0
@@ -5154,9 +5141,9 @@ snapshots:
     transitivePeerDependencies:
       - texture-compressor
 
-  '@loaders.gl/tables@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)':
+  '@loaders.gl/tables@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))':
     dependencies:
-      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)
+      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
       '@loaders.gl/documents': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
       '@math.gl/core': 5.0.7(apache-arrow@21.2.0)
@@ -5172,14 +5159,14 @@ snapshots:
       - snappyjs
       - zstd-codec
 
-  '@loaders.gl/tiles-3d@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(texture-compressor@1.0.2)(zstd-codec@0.1.5)':
+  '@loaders.gl/tiles-3d@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)':
     dependencies:
-      '@loaders.gl/archives': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)
-      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)
+      '@loaders.gl/archives': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
+      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@loaders.gl/pointclouds': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
-      '@loaders.gl/scene': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
+      '@loaders.gl/scene': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@math.gl/core': 5.0.7(apache-arrow@21.2.0)
       '@math.gl/dggs': 5.0.7(apache-arrow@21.2.0)
       '@math.gl/earth': 5.0.7(apache-arrow@21.2.0)
@@ -5198,13 +5185,13 @@ snapshots:
       - texture-compressor
       - zstd-codec
 
-  '@loaders.gl/tiles@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(texture-compressor@1.0.2)(zstd-codec@0.1.5)':
+  '@loaders.gl/tiles@5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))':
     dependencies:
-      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)
+      '@loaders.gl/compression': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@22.20.8))
-      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(texture-compressor@1.0.2)
-      '@loaders.gl/tables': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(zstd-codec@0.1.5)
-      '@loaders.gl/tiles-3d': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)(brotli@1.3.3)(lz4js@0.2.0)(pako@2.2.0)(snappyjs@0.6.1)(texture-compressor@1.0.2)(zstd-codec@0.1.5)
+      '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
+      '@loaders.gl/tables': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))
+      '@loaders.gl/tiles-3d': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@22.20.8)))(apache-arrow@21.2.0)
       '@maplibre/mlt': 1.6.1
       '@math.gl/core': 5.0.7(apache-arrow@21.2.0)
       '@math.gl/geometry': 5.0.7(apache-arrow@21.2.0)
@@ -6001,11 +5988,6 @@ snapshots:
       json-with-bigint: 3.5.14
       tslib: 2.9.1
 
-  argparse@1.0.10:
-    dependencies:
-      sprintf-js: 1.0.3
-    optional: true
-
   aria-query@5.3.2: {}
 
   array-iterate@2.0.1: {}
@@ -6117,8 +6099,7 @@ snapshots:
 
   bail@2.0.2: {}
 
-  base64-js@1.5.1:
-    optional: true
+  base64-js@1.5.1: {}
 
   bcp-47-match@2.0.3: {}
 
@@ -6136,10 +6117,11 @@ snapshots:
 
   boolbase@1.0.0: {}
 
+  boolbase@2.0.0: {}
+
   brotli@1.3.3:
     dependencies:
       base64-js: 1.5.1
-    optional: true
 
   cac@7.1.1: {}
 
@@ -6201,13 +6183,13 @@ snapshots:
     dependencies:
       uncrypto: 0.1.3
 
-  css-select@6.0.0:
+  css-select@7.0.0:
     dependencies:
-      boolbase: 1.0.0
-      css-what: 7.0.0
-      domhandler: 5.0.3
-      domutils: 3.2.2
-      nth-check: 2.1.1
+      boolbase: 2.0.0
+      css-what: 8.1.0
+      domhandler: 6.0.1
+      domutils: 4.1.2
+      nth-check: 3.0.1
 
   css-selector-parser@3.3.0: {}
 
@@ -6221,7 +6203,7 @@ snapshots:
       mdn-data: 2.27.1
       source-map-js: 1.3.0
 
-  css-what@7.0.0: {}
+  css-what@8.1.0: {}
 
   csso@5.0.5:
     dependencies:
@@ -6257,23 +6239,23 @@ snapshots:
 
   direction@2.0.1: {}
 
-  dom-serializer@2.0.0:
+  dom-serializer@3.2.0:
     dependencies:
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
-      entities: 4.5.0
+      domelementtype: 3.0.0
+      domhandler: 6.0.1
+      entities: 9.0.0
 
-  domelementtype@2.3.0: {}
+  domelementtype@3.0.0: {}
 
-  domhandler@5.0.3:
+  domhandler@6.0.1:
     dependencies:
-      domelementtype: 2.3.0
+      domelementtype: 3.0.0
 
-  domutils@3.2.2:
+  domutils@4.1.2:
     dependencies:
-      dom-serializer: 2.0.0
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
+      dom-serializer: 3.2.0
+      domelementtype: 3.0.0
+      domhandler: 6.0.1
 
   dotenv@16.3.1: {}
 
@@ -6294,8 +6276,6 @@ snapshots:
   emoji-regex@10.6.0: {}
 
   empathic@2.1.0: {}
-
-  entities@4.5.0: {}
 
   entities@9.0.0: {}
 
@@ -6695,9 +6675,6 @@ snapshots:
       igc-parser: 1.1.0
       rbush: 4.0.1
 
-  image-size@0.7.4:
-    optional: true
-
   import-without-cache@0.4.1: {}
 
   inline-style-parser@0.2.9: {}
@@ -6794,8 +6771,7 @@ snapshots:
 
   lru-cache@11.6.4: {}
 
-  lz4js@0.2.0:
-    optional: true
+  lz4js@0.2.0: {}
 
   magic-string@1.5.2:
     dependencies:
@@ -7359,6 +7335,10 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
+  nth-check@3.0.1:
+    dependencies:
+      boolbase: 2.0.0
+
   obug@3.0.0: {}
 
   ofetch@1.5.1:
@@ -7907,8 +7887,7 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  snappyjs@0.6.1:
-    optional: true
+  snappyjs@0.6.1: {}
 
   source-map-js@1.3.0: {}
 
@@ -7919,9 +7898,6 @@ snapshots:
   space-separated-tokens@2.0.2: {}
 
   splaytree@3.2.4: {}
-
-  sprintf-js@1.0.3:
-    optional: true
 
   std-env@4.3.0: {}
 
@@ -7954,18 +7930,12 @@ snapshots:
   svgo@4.1.0:
     dependencies:
       commander: 11.1.0
-      css-select: 6.0.0
+      css-select: 7.0.0
       css-tree: 3.2.1
-      css-what: 7.0.0
+      css-what: 8.1.0
       csso: 5.0.5
       picocolors: 1.1.1
       sax: 1.6.1
-
-  texture-compressor@1.0.2:
-    dependencies:
-      argparse: 1.0.10
-      image-size: 0.7.4
-    optional: true
 
   tiny-inflate@1.0.3: {}
 
@@ -8424,8 +8394,7 @@ snapshots:
 
   zod@4.6.7: {}
 
-  zstd-codec@0.1.5:
-    optional: true
+  zstd-codec@0.1.5: {}
 
   zstddec@0.1.0: {}
 

@@ -32,3 +32,10 @@ overrides:
   # GHSA-37g9-w4hg-h9qr. Remove this once wrangler's Miniflare pins 8.23.0 or
   # later.
   "miniflare>ws@<8.23.0": 8.23.1
+  # SVGO 4.1.0 ranges cannot reach css-what 8.1.0 (GHSA-4x64-245j-54h4,
+  # GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) or, through css-select 7,
+  # domutils 4.1.0 (GHSA-67qx-9g9r-35qr and related). These are the ranges from
+  # https://github.com/svg/svgo/pull/2357. Remove both once Astro's SVGO
+  # declares them.
+  "svgo>css-select@<7": ^7.0.0
+  "svgo>css-what@<8.1.0": ^8.1.0
