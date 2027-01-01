@@ -45,34 +45,35 @@ _.path = ["./node_modules/.bin"]
 #
 # Extenders with workspace dependencies restate `sources` in full (sources
 # override wholesale) and add the dependency dists — a dependency's rebuild
-# must invalidate this package's results. Checks declare outputs = [] with
-# cache: a green result is stored content-addressed, so an unchanged
-# package's gate is a cache hit, not a rerun.
+# must invalidate this package's results. Builds and checks both enable the
+# content-addressed artifact cache so unchanged packages replay outputs and
+# propagate cache keys to downstream gates instead of rerunning.
 
 [task_templates."pkg:build"]
 description = "Build this package's dist with tsdown"
-run = "pnpm exec tsdown"
+run = "tsdown"
 sources = ["src/**", "tsdown.config.ts", "package.json", "../pnpm-lock.yaml"]
 outputs = ["dist/**"]
+cache = { enabled = true }
 
 [task_templates."pkg:typecheck"]
 description = "Typecheck"
 depends = ["build"]
-run = "pnpm exec tsc -p tsconfig.json --noEmit"
+run = "tsc -p tsconfig.json --noEmit"
 outputs = []
 cache = { enabled = true }
 
 [task_templates."pkg:tests"]
 description = "Test suite (cached green result)"
 depends = ["build"]
-run = "pnpm exec vitest run"
+run = "vitest run --pool threads"
 outputs = []
 cache = { enabled = true }
 
 [task_templates."pkg:test"]
 description = "vitest with filters passing through (e.g. src/igc.test.ts)"
 depends = ["build"]
-run = "pnpm exec vitest run"
+run = "vitest run --pool threads"
 
 # --- dependencies and build --------------------------------------------------
 
@@ -88,7 +89,7 @@ depends = ["//core:build", "//airspace:build", "//replay:build"]
 
 [tasks.lint]
 description = "Format and lint gate (source readers; no build needed)"
-run = "oxfmt --check . && oxlint . && actionlint"
+run = [{ parallel = ["oxfmt --check .", "oxlint .", "actionlint"] }]
 sources = [
   "*.ts",
   "*.mjs",
@@ -125,8 +126,39 @@ depends = ["//core:tests", "//airspace:tests", "//replay:tests"]
 # --- aggregates --------------------------------------------------------------
 
 [tasks."check:tasks"]
-description = "Every task definition is valid"
-run = "mise tasks validate"
+description = "Every task definition is valid with no warnings"
+run = """
+#!/usr/bin/env python3
+import json
+import subprocess
+import sys
+
+proc = subprocess.run(
+    ["mise", "tasks", "validate", "--json"],
+    capture_output=True,
+    text=True,
+)
+try:
+    report = json.loads(proc.stdout)
+except json.JSONDecodeError:
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+    if proc.stderr:
+        sys.stderr.write(proc.stderr)
+    sys.exit(proc.returncode or 1)
+
+errors = report.get("errors", 0)
+warnings = report.get("warnings", 0)
+if proc.returncode != 0 or errors > 0 or warnings > 0:
+    for issue in report.get("issues", []):
+        severity = issue.get("severity", "issue")
+        task = issue.get("task", "<unknown>")
+        category = issue.get("category", "")
+        message = issue.get("message", "")
+        print(f"{severity} [{category}] {task}: {message}", file=sys.stderr)
+    print(f"mise tasks validate failed: {errors} error(s), {warnings} warning(s)", file=sys.stderr)
+    sys.exit(1)
+"""
 
 [tasks.check]
 description = "The definition of green: every gate, one command"
@@ -158,6 +190,7 @@ exec pnpm exec astro dev ${PORT:+--port "$PORT" --host "${HOST:-127.0.0.1}"} "$@
 [tasks."env:contract"]
 hide = true
 run = """
+#!/bin/sh
 printf '%s\n' \
   'secret  CLOUDFLARE_API_TOKEN' \
   'secret  BOSUN_PRIVATE_KEY' \
