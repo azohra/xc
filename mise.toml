@@ -152,7 +152,7 @@ raw_args = true
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-exec pnpm exec astro dev "$@"
+exec pnpm exec astro dev ${PORT:+--port "$PORT" --host "${HOST:-127.0.0.1}"} "$@"
 """
 
 [tasks."env:contract"]
